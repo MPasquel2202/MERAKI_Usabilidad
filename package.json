@@ -1,0 +1,45 @@
+{
+  "name": "meraki-comercial",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12 <25"
+  },
+  "scripts": {
+    "db:setup": "node --env-file-if-exists=.env server/src/setup.ts --demo",
+    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --watch --env-file-if-exists=.env server/src/index.ts",
+    "dev:web": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
+    "start": "node --env-file-if-exists=.env dist/server/index.js",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/manrope": "^5.3.2",
+    "express": "^5.3.0",
+    "lucide-react": "^1.89.0",
+    "pdfkit": "^0.21.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "@types/pdfkit": "^0.17.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "concurrently": "^10.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}
