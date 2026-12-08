@@ -1,0 +1,88 @@
+:root {
+  font-family: Manrope, system-ui, sans-serif;
+  color: #241b2d;
+  background: #f5f3f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --text: #241b2d;
+  --muted: #645b70;
+  --brand: #8e4ec6;
+  --brand-dark: #5b2c83;
+  --brand-ink: #62398c;
+  --brand-soft: #f1e8f9;
+  --lilac: #d98ce8;
+  --teal: #3cc6b5;
+  --teal-soft: #e4f7f3;
+  --teal-ink: #12675c;
+  --amber-soft: #fff3da;
+  --amber-ink: #805412;
+  --danger: #a72b40;
+  --danger-soft: #fcebee;
+  --bg: #f5f3f8;
+  --surface: #fff;
+  --line: #e5ddec;
+  --radius: 15px;
+  --shadow: 0 2px 8px #32194907;
+}
+*, *::before, *::after { box-sizing: border-box }
+body { margin: 0; min-width: 0 }
+a { color: var(--brand-ink); text-decoration: none }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: clamp(1.55rem, 1.22rem + 1.4vw, 2.05rem); line-height: 1.17; font-weight: 800; letter-spacing: -.035em }
+h2 { font-size: 1.03rem; line-height: 1.35; font-weight: 800; letter-spacing: -.018em }
+h3 { font-size: .93rem; font-weight: 800 }
+small { font-size: .77rem }
+button, input, select, textarea { font: inherit }
+button { cursor: pointer; color: inherit }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: .62 }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid #9354c7; outline-offset: 3px }
+input, select, textarea {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid #d9d0e1;
+  border-radius: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: .66rem .75rem;
+}
+textarea { resize: vertical }
+input[type="checkbox"] { padding: 0; min-height: auto; height: 17px; width: 17px; accent-color: var(--brand-dark) }
+input::placeholder, textarea::placeholder { color: #756b80 }
+label, legend { font-weight: 700 }
+.field { display: grid; gap: .4rem; font-size: .86rem; min-width: 0 }
+.field > :where(input, select, textarea) { width: 100%; font-size: 1rem; font-weight: 500 }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0 }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .48rem;
+  min-height: 44px; padding: .54rem .86rem; background: #fff; color: var(--brand-ink); border: 1px solid var(--line); border-radius: 9px;
+  font-size: .86rem; font-weight: 800; line-height: 1.25; text-align: center;
+}
+.btn:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--brand-soft) }
+.btn.primary { background: #7941ac; border-color: #7941ac; color: #fff }
+.btn.primary:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark) }
+.btn.secondary { border-color: #d8c9e4 }
+.icon-button { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; border-radius: 9px; padding: 0; color: var(--brand-ink); flex: none }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .85rem; flex-wrap: wrap; margin-bottom: 1.25rem }
+.page-head p, .page-subtitle { margin-top: .38rem; color: var(--muted); font-size: .9rem; line-height: 1.5 }
+.page-title { margin: 0 }
+.muted { color: var(--muted) }
+.notice { padding: .85rem 1rem; border-radius: 9px; background: var(--brand-soft); color: var(--brand-ink); font-size: .86rem; line-height: 1.5 }
+.notice.error { background: var(--danger-soft); color: var(--danger) }
+.empty { padding: 2rem 1rem; text-align: center; display: grid; justify-items: center; gap: .75rem }
+.empty p { color: var(--muted); font-size: .9rem }
+.table-wrap { width: 100%; overflow: auto }
+table { width: 100%; border-collapse: collapse; text-align: left }
+th { color: var(--brand-ink); font-size: .77rem; font-weight: 800 }
+td { font-size: .82rem }
+th, td { padding: .72rem .8rem; vertical-align: middle }
+thead { background: #f4eef8 }
+tbody tr + tr { border-top: 1px solid var(--line) }
+.status-pill { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; padding: .24rem .56rem; font-size: .73rem; font-weight: 800; white-space: nowrap; background: var(--brand-soft); color: var(--brand-ink) }
+.status-pill.teal { background: var(--teal-soft); color: var(--teal-ink) }
+.status-pill.amber { background: var(--amber-soft); color: var(--amber-ink) }
+.status-pill.red { background: var(--danger-soft); color: var(--danger) }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+@media (min-width: 900px) {
+  .field > :where(input, select, textarea) { font-size: .88rem }
+}

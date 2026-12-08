@@ -1,0 +1,6 @@
+export { Inventory, ProductDetail } from './Inventory.js'
+export { Merchandise } from './Merchandise.js'
+export { Alerts } from './Alerts.js'
+export { ProductImage, StockBadge } from './components.js'
+export type { Product, ProductList } from './model.js'
+import './catalog.css'
