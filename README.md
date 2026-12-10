@@ -48,6 +48,10 @@ La compilación se sirve en `http://127.0.0.1:3000/login` desde el equipo que ej
 4. En **Pago y factura**, elige efectivo, ingresa $20,00 y confirma la recepción. El subtotal es $11,50, el IVA es $1,73, el total es $13,23 y el cambio es $6,77. Genera y descarga el comprobante.
 5. Consulta esa transacción en **Historial** y sus importes en **Reportes**. Las cuentas vendedor y cajero pueden registrar ventas y acceder a sus comprobantes. Los ajustes de mercadería y los agregados globales requieren el rol gerente.
 
+## Android
+
+Consulta [la guía de Android](README_MOVIL.md) para configurar el mismo backend en el teléfono, compilar el APK e instalarlo.
+
 ## Verificación
 
 ```sh

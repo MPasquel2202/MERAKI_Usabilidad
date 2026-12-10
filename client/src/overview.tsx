@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowDownToLine, ArrowRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight, ClipboardList, CreditCard, FileText, Package, ReceiptText, ShoppingCart, TriangleAlert, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight, ClipboardList, CreditCard, FileText, Package, ReceiptText, RefreshCw, ShoppingCart, TriangleAlert, X } from 'lucide-react'
 import { download, errorText } from './lib/api.js'
 import { commercialDay, dateLabel, dateTime, methodLabel, money, timeLabel } from './lib/format.js'
 import { useResource } from './lib/useResource.js'
+import { isAndroidApp } from './lib/platform.js'
+import { useAndroidRefresh } from './lib/android-lifecycle.js'
 import { type HistoryRow, type User } from './types.js'
 
 const SalesChart = lazy(() => import('./sales-chart.js'))
@@ -54,6 +56,71 @@ const shortcuts = [
   { label: 'Ver reportes', hint: 'Resultados de ventas', to: '/reportes', Icon: ChartNoAxesCombined, tone: 'purple', manager: true },
 ]
 
+const androidShortcuts = [
+  { label: 'Nueva venta', path: '/ventas/nueva', Icon: ShoppingCart, primary: true },
+  { label: 'Mercadería', path: '/inventario/mercaderia', Icon: Package, manager: true },
+  { label: 'Historial', path: '/historial', Icon: ClipboardList, manager: true },
+  { label: 'Reportes', path: '/reportes', Icon: ChartNoAxesCombined, manager: true },
+  { label: 'Inventario', path: '/inventario', Icon: Package, staff: true },
+  { label: 'Clientes', path: '/clientes', Icon: ReceiptText, staff: true },
+  { label: 'Facturación', path: '/facturas', Icon: ReceiptText, staff: true },
+]
+
+function AndroidRefresh({ refresh, loading }: { refresh: () => void; loading: boolean }) {
+  return <button className="icon-button android-refresh" type="button" aria-label="Actualizar datos" onClick={refresh} disabled={loading}>
+    <RefreshCw size={19} />
+  </button>
+}
+
+function AndroidDashboard({ user, data, error, loading, refresh }: {
+  user: User; data: DashboardData | null; error: string; loading: boolean; refresh: () => void
+}) {
+  const manager = user.role === 'manager'
+  const day = data?.date ?? commercialDay()
+  const stockAlerts = data ? data.lowStock + data.outOfStock : 0
+  return <div className="overview-page android-dashboard">
+    <div className="android-page-heading"><h1>Menú principal</h1><AndroidRefresh refresh={refresh} loading={loading} /></div>
+    <section className="welcome-banner">
+      <div><h2>Te damos la bienvenida</h2><p><time dateTime={day}>{dateLabel(day)}</time> · Quito, Ecuador</p>
+        <p>{manager ? 'Resumen de tu negocio hoy.' : `Resumen de tus operaciones, ${user.name.split(' ')[0]}.`}</p>
+      </div>
+    </section>
+    <ResourceStatus loading={loading && !data} error={error} retry={refresh} />
+    {data && <div className="metric-grid">
+      <Metric icon={CreditCard} value={money(data.salesCents)} label={manager ? 'Ventas del día' : 'Mis ventas de hoy'} />
+      <Metric icon={Package} value={data.availableProducts} label="Productos disponibles" tone="teal" />
+      <Metric icon={TriangleAlert} value={stockAlerts} label="Alertas de stock" tone="amber" />
+      <Metric icon={ReceiptText} value={data.transactions} label={manager ? 'Transacciones' : 'Mis transacciones'} />
+    </div>}
+    <section aria-labelledby="android-shortcuts-title">
+      <h2 id="android-shortcuts-title">Accesos principales</h2>
+      <div className="android-shortcuts">
+        {androidShortcuts.filter((item) => manager ? !item.staff : !item.manager).map(({ label, path, Icon, primary }) =>
+          <Link key={path} className={`btn ${primary ? 'primary' : 'secondary'}`} to={path}><Icon size={20} />{label}</Link>)}
+      </div>
+    </section>
+    <Link className="btn secondary android-alert-link" to="/notificaciones"><Bell size={20} />Ver alertas de inventario{data && ` (${data.alertsUnread})`}</Link>
+  </div>
+}
+
+export function RecentInvoices() {
+  const { data, loading, error, refresh } = useResource<DashboardData>('/dashboard')
+  useAndroidRefresh(refresh)
+  const invoices = data?.activity.filter((item) => item.invoiceId !== null) ?? []
+  return <div className="overview-page">
+    <div className="android-back-heading"><Link className="btn secondary" to="/"><ArrowLeft size={18} />Volver</Link><h1>Facturación</h1><AndroidRefresh refresh={refresh} loading={loading} /></div>
+    <ResourceStatus loading={loading && !data} error={error} retry={refresh} />
+    {data && (invoices.length
+      ? <ul className="activity-list android-invoice-list">{invoices.map((item) => <li className="card" key={item.id}>
+        <span className="metric-icon purple"><ReceiptText size={20} /></span>
+        <div className="activity-customer"><strong>{item.customer}</strong><span>{item.number} · {dateTime(item.date)}</span></div>
+        <strong className="activity-total">{money(item.totalCents)}</strong>
+        <Link className="btn secondary" to={`/facturas/${item.invoiceId}`}>Ver factura <ArrowRight size={15} /></Link>
+      </li>)}</ul>
+      : <div className="card empty"><p>Aún no hay comprobantes recientes.</p><Link to="/ventas/nueva" className="btn primary">Nueva venta</Link></div>)}
+  </div>
+}
+
 export function Dashboard({ user }: { user: User }) {
   const { data, error, loading, refresh } = useResource<DashboardData>('/dashboard')
   const manager = user.role === 'manager'
@@ -61,6 +128,8 @@ export function Dashboard({ user }: { user: User }) {
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
   }, [refresh])
+
+  if (isAndroidApp) return <AndroidDashboard user={user} data={data} error={error} loading={loading} refresh={refresh} />
 
   return <div className="overview-page">
     <div className="page-head overview-heading"><div><h1>Menú principal</h1><p>Resumen de inventario y ventas</p></div><span className="date-chip"><CalendarDays size={16} /><time dateTime={data?.date ?? commercialDay()}>{dateLabel(data?.date ?? commercialDay())}</time></span></div>
@@ -123,7 +192,11 @@ function HistoryDetail({ id, close }: { id: number; close: () => void }) {
 }
 
 export function History() {
-  const [filters, setFilters] = useState(emptyFilters)
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState(() => {
+    const customer = params.get('customer') ?? ''
+    return isAndroidApp && /^\d{10}$/.test(customer) ? { ...emptyFilters, customer } : emptyFilters
+  })
   const [page, setPage] = useState(1)
   const [detail, setDetail] = useState<number | null>(null)
   const [feedback, setFeedback] = useState('')
@@ -132,6 +205,7 @@ export function History() {
   const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
   query.set('page', String(page))
   const { data, ...state } = useResource<HistoryData>(validDates ? `/sales?${query}` : null)
+  useAndroidRefresh(state.refresh)
   const adjust = (key: keyof typeof filters, value: string) => {
     setFilters((previous) => ({ ...previous, [key]: value }))
     setPage(1)
@@ -158,7 +232,9 @@ export function History() {
   }
 
   return <div className="overview-page">
-    <div className="page-head"><div><h1>Historial de ventas</h1><p>Consulta ventas y descarga sus comprobantes.</p></div></div>
+    {isAndroidApp
+      ? <div className="android-back-heading"><Link className="btn secondary" to="/"><ArrowLeft size={18} />Volver</Link><h1>Historial de ventas</h1><AndroidRefresh refresh={state.refresh} loading={state.loading} /></div>
+      : <div className="page-head"><div><h1>Historial de ventas</h1><p>Consulta ventas y descarga sus comprobantes.</p></div></div>}
     <section className="card overview-panel history-filters">
       <div className="panel-title"><h2>Búsqueda y filtros</h2><button className="btn secondary" onClick={() => { setFilters(emptyFilters); setPage(1) }}>Limpiar filtros</button></div>
       <div className="history-filter-grid">
@@ -178,8 +254,11 @@ export function History() {
         <tbody>{data.items.map((row) => <tr key={row.id}><td>{row.number ?? '—'}</td><td>{row.customer}</td><td>{dateTime(row.date)}</td><td>{row.seller}</td><td>{methodLabel[row.method]}</td><td><strong>{money(row.totalCents)}</strong></td><td>{statusBadge(row.status)}</td><td>{actions(row)}</td></tr>)}</tbody>
       </table></div>
       <ul className="history-cards">{data.items.map((row) => <li key={row.id}>
-        <div className="history-card-top"><div><strong>{row.number ?? 'Sin comprobante'}</strong><span>{dateTime(row.date)}</span></div><strong>{money(row.totalCents)}</strong></div>
-        <p>{row.customer} · {row.seller}</p><div className="history-card-line">{statusBadge(row.status)} <span>{methodLabel[row.method]}</span></div>{actions(row)}
+        {isAndroidApp
+          ? <div className="history-card-top"><div><strong>{row.customer}</strong><span>{row.number ?? 'Sin comprobante'} · {methodLabel[row.method]}</span><span>{dateTime(row.date)} · {row.seller}</span></div><div className="android-history-total"><strong>{money(row.totalCents)}</strong>{statusBadge(row.status)}</div></div>
+          : <><div className="history-card-top"><div><strong>{row.number ?? 'Sin comprobante'}</strong><span>{dateTime(row.date)}</span></div><strong>{money(row.totalCents)}</strong></div>
+            <p>{row.customer} · {row.seller}</p><div className="history-card-line">{statusBadge(row.status)} <span>{methodLabel[row.method]}</span></div></>}
+        {actions(row)}
       </li>)}</ul>
       <div className="pagination"><span>{(data.page - 1) * data.pageSize + 1}–{Math.min(data.page * data.pageSize, data.total)} de {data.total} ventas</span><div><button className="btn" aria-label="Página anterior" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={17} /></button><button className="btn" aria-label="Página siguiente" disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}><ChevronRight size={17} /></button></div></div>
     </section> : <div className="card empty"><ClipboardList /><h2>No se encontraron ventas</h2><p>Cambia o limpia los filtros para ampliar la búsqueda.</p></div>)}
@@ -203,6 +282,7 @@ export function Reports() {
   const valid = period !== 'custom' || (Boolean(from && to) && from <= to)
   const query = new URLSearchParams({ period, ...(period === 'custom' ? { from, to } : {}) })
   const { data, ...state } = useResource<ReportData>(valid ? `/reports?${query}` : null)
+  useAndroidRefresh(state.refresh)
   const singleDay = data ? data.from === data.to : period === 'today'
   const maxCategory = Math.max(1, ...(data?.categories.map((category) => category.units) ?? []))
 
@@ -218,12 +298,17 @@ export function Reports() {
     }
   }
 
-  return <div className="overview-page">
+  const periods: [Period, string][] = isAndroidApp
+    ? [['today', 'Día'], ['week', 'Semana'], ['month', 'Mes']]
+    : [['today', 'Hoy'], ['week', 'Esta semana'], ['month', 'Este mes'], ['custom', 'Personalizado']]
+
+  return <div className="overview-page android-report-layout">
+    {isAndroidApp ? <div className="android-back-heading"><Link className="btn secondary" to="/"><ArrowLeft size={18} />Volver</Link><h1>Reportes</h1><AndroidRefresh refresh={state.refresh} loading={state.loading} /></div> :
     <div className="page-head"><div><h1>Reportes del gerente</h1><p>Ventas completadas y estado actual del inventario.</p></div>
       <div className="toolbar-actions"><button className="btn secondary" disabled={!valid || !data || state.loading || !!exporting} onClick={() => void exportReport('csv')}><ArrowDownToLine size={16} /> {exporting === 'csv' ? 'Exportando…' : 'Exportar CSV'}</button><button className="btn primary" disabled={!valid || !data || state.loading || !!exporting} onClick={() => void exportReport('pdf')}><FileText size={16} /> {exporting === 'pdf' ? 'Generando…' : 'Descargar PDF'}</button></div>
-    </div>
+    </div>}
     <div className="card overview-panel reports-toolbar">
-      <span className="toolbar-label">Periodo</span><div className="period-switch" role="group" aria-label="Periodo del reporte">{([['today', 'Hoy'], ['week', 'Esta semana'], ['month', 'Este mes'], ['custom', 'Personalizado']] as const).map(([value, label]) => <button key={value} className={`btn ${period === value ? 'primary' : ''}`} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>)}</div>
+      <span className="toolbar-label">Periodo</span><div className="period-switch" role="group" aria-label="Periodo del reporte">{periods.map(([value, label]) => <button key={value} className={`btn ${period === value ? 'primary' : ''}`} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>)}</div>
       {data && valid && !state.loading && <span className="date-chip"><CalendarDays size={16} />{singleDay ? dateLabel(data.from) : `${dateLabel(data.from)} – ${dateLabel(data.to)}`}</span>}
       {period === 'custom' && <div className="custom-dates"><label className="field">Desde<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label><label className="field">Hasta<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label></div>}
     </div>
@@ -234,8 +319,8 @@ export function Reports() {
       <div className="metric-grid">
         <Metric icon={CreditCard} value={money(data.salesCents)} label="Total de ventas" />
         <Metric icon={ReceiptText} value={data.transactions} label="Transacciones completadas" tone="teal" />
-        <Metric icon={ShoppingCart} value={data.units} label="Unidades vendidas" />
-        <Metric icon={TriangleAlert} value={data.lowStock} label="Existencias bajas (sin agotados)" tone="amber" />
+        {!isAndroidApp && <><Metric icon={ShoppingCart} value={data.units} label="Unidades vendidas" />
+          <Metric icon={TriangleAlert} value={data.lowStock} label="Existencias bajas (sin agotados)" tone="amber" /></>}
       </div>
       <div className="reports-panels">
         <ReportPanel title={singleDay ? 'Ventas por hora' : 'Ventas por día'} note="Importes en USD">
@@ -246,6 +331,10 @@ export function Reports() {
           </div>
           <details className="report-data-table"><summary>Ver datos del gráfico</summary><table><thead><tr><th>{singleDay ? 'Hora' : 'Día'}</th><th>Ventas</th></tr></thead><tbody>{data.series.map((point) => <tr key={point.label}><td>{point.label}</td><td>{money(point.totalCents)}</td></tr>)}</tbody></table></details>
         </ReportPanel>
+        {isAndroidApp ? <ReportPanel title="Más vendidos y categorías" note={`${data.units} unidades vendidas en este periodo`}>
+          {data.topProducts.length ? <ol className="ranking-list">{data.topProducts.map(({ label, units }) => <li key={label}><span>{label}</span><strong>{units} u.</strong></li>)}</ol> : <p className="overview-empty muted">No hay ventas en este periodo.</p>}
+          <ul className="android-category-summary">{data.categories.map(({ label, units }) => <li key={label}>{label} <strong>{units} u.</strong></li>)}</ul>
+        </ReportPanel> : <>
         <ReportPanel title="Ventas por categoría" note="Unidades vendidas">
           {data.categories.length ? <ul className="category-list">{data.categories.map(({ label, units, totalCents }, index) => <li key={label}><div><strong>{label}</strong><span>{units} · {money(totalCents)}</span></div><div className="category-track"><div className={index % 2 ? 'teal' : 'purple'} style={{ width: `${units / maxCategory * 100}%` }} /></div></li>)}</ul> : <p className="overview-empty muted">No hay ventas en este periodo.</p>}
         </ReportPanel>
@@ -254,8 +343,11 @@ export function Reports() {
         </ReportPanel>
         <ReportPanel title="Resumen de existencias" note="Inventario actual">
           <StockLevels available={data.availableProducts} low={data.lowStock} out={data.outOfStock} />
-        </ReportPanel>
+        </ReportPanel></>}
       </div>
     </>}
+    {isAndroidApp && <button type="button" className="btn primary android-report-export" disabled={!data || state.loading || !!exporting} onClick={() => void exportReport('pdf')}>
+      <ArrowDownToLine size={20} /> {exporting === 'pdf' ? 'Generando…' : 'Exportar reporte PDF'}
+    </button>}
   </div>
 }

@@ -1,0 +1,432 @@
+html[data-platform="android"] .catalog-page {
+  --catalog-android-border: #c6b0dc;
+  gap: .85rem;
+}
+
+html[data-platform="android"] .catalog-page .catalog-button,
+html[data-platform="android"] .catalog-page .catalog-field :is(input, select),
+html[data-platform="android"] .catalog-page .catalog-price input {
+  min-height: 48px;
+}
+
+html[data-platform="android"] .catalog-heading,
+html[data-platform="android"] .android-catalog-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+}
+
+html[data-platform="android"] .android-catalog-heading h1 {
+  font-size: clamp(1.18rem, 5.7vw, 1.62rem);
+  margin-inline-end: auto;
+}
+
+html[data-platform="android"] .android-catalog-heading .catalog-badge {
+  flex: none;
+}
+
+html[data-platform="android"] .android-catalog-refresh {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+
+html[data-platform="android"] .catalog-inventory-filters,
+html[data-platform="android"] .inventory-results {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+
+html[data-platform="android"] .catalog-inventory-filters .catalog-search svg {
+  left: auto;
+  right: .85rem;
+  color: var(--brand-dark);
+}
+
+html[data-platform="android"] .catalog-inventory-filters .catalog-search input {
+  border-color: #b29fc2;
+  padding-inline: .8rem 2.45rem;
+}
+
+html[data-platform="android"] .android-catalog-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+html[data-platform="android"] .catalog-inventory-filters .android-catalog-options {
+  margin-top: .55rem;
+}
+
+html[data-platform="android"] .android-catalog-options .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html[data-platform="android"] :is(.android-inventory-filters, .android-merch-search, .android-merch-description) > summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: .38rem;
+  width: fit-content;
+  padding-inline: .35rem;
+  color: var(--brand-dark);
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+html[data-platform="android"] :is(.android-inventory-filters, .android-merch-search, .android-merch-description) > summary::-webkit-details-marker {
+  display: none;
+}
+
+html[data-platform="android"] :is(.android-inventory-filters, .android-merch-search, .android-merch-description) > summary::after {
+  content: '⌄';
+  margin-inline-start: .2rem;
+}
+
+html[data-platform="android"] .android-inventory-filters:not([open]) > summary,
+html[data-platform="android"] .android-inventory-filters .catalog-filters {
+  margin-top: .2rem;
+}
+
+html[data-platform="android"] .android-inventory-filters .catalog-filters {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+
+html[data-platform="android"] .catalog-inventory .catalog-cards {
+  display: grid;
+  gap: .68rem;
+}
+
+html[data-platform="android"] .catalog-product-android {
+  display: grid;
+  gap: .6rem;
+  padding: .68rem;
+  border-color: var(--catalog-android-border);
+  box-shadow: 0 2px 0 rgba(61, 39, 82, .09);
+}
+
+html[data-platform="android"] :is(.android-product-info, .android-quantity-product) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .52rem;
+  align-items: center;
+}
+
+html[data-platform="android"] .android-product-info .catalog-image,
+html[data-platform="android"] .android-quantity-product .catalog-image {
+  width: 48px;
+  height: 48px;
+  border: 1px solid #c6b0dc;
+}
+
+html[data-platform="android"] .android-product-info .catalog-product-summary > strong {
+  font-size: .98rem;
+}
+
+html[data-platform="android"] .android-product-info .catalog-product-price > strong {
+  font-size: 1.05rem;
+}
+
+html[data-platform="android"] .android-product-actions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .5rem;
+}
+
+html[data-platform="android"] .android-product-actions > :only-child {
+  grid-column: 1 / -1;
+}
+
+html[data-platform="android"] .android-merch-action {
+  color: var(--brand-dark);
+  border-color: var(--catalog-android-border);
+}
+
+html[data-platform="android"] .android-cart-notice {
+  position: sticky;
+  top: calc(.5rem + var(--android-safe-top, env(safe-area-inset-top, 0px)));
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: .4rem;
+  align-items: center;
+  background: #e0f4ef;
+  color: #076456;
+  padding: .55rem .6rem;
+  border: 1px solid #a2dace;
+  border-radius: 11px;
+  font-size: .84rem;
+}
+
+html[data-platform="android"] .android-cart-notice p {
+  display: flex;
+  align-items: center;
+  gap: .33rem;
+}
+
+html[data-platform="android"] .android-cart-notice p svg {
+  flex: none;
+}
+
+html[data-platform="android"] .android-quantity-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 33rem);
+  max-width: none;
+  max-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #8665a1;
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--surface, #fff);
+  color: var(--text, #261b31);
+  padding: .72rem 1rem calc(1.1rem + var(--android-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  box-shadow: 0 -8px 24px #24123838;
+}
+
+html[data-platform="android"] .android-quantity-sheet::backdrop {
+  background: #33234470;
+}
+
+html[data-platform="android"] .android-quantity-content {
+  display: grid;
+  gap: .85rem;
+}
+
+html[data-platform="android"] .android-quantity-sheet .btn {
+  min-height: 48px;
+}
+
+html[data-platform="android"] .android-quantity-handle {
+  width: 41px;
+  height: 4px;
+  justify-self: center;
+  border-radius: 8px;
+  background: #b09fbd;
+}
+
+html[data-platform="android"] :is(.android-quantity-heading, .android-quantity-subtotal) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+html[data-platform="android"] .android-quantity-heading h2 {
+  font-size: 1.22rem;
+}
+
+html[data-platform="android"] :is(.android-quantity-product, .android-quantity-subtotal) {
+  padding: .72rem;
+  background: var(--brand-soft, #ede2f7);
+  border: 1px solid #c6b0dc;
+  border-radius: 11px;
+}
+
+html[data-platform="android"] .android-quantity-product small {
+  display: block;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+html[data-platform="android"] :is(.android-product-amount, .android-quantity-subtotal) {
+  color: var(--brand-dark);
+  font-weight: 800;
+}
+
+html[data-platform="android"] .android-quantity-label {
+  text-align: center;
+  font-weight: 700;
+}
+
+html[data-platform="android"] .android-quantity-stepper {
+  display: grid;
+  grid-template-columns: 56px minmax(54px, 76px) 56px;
+  justify-content: center;
+  gap: .7rem;
+}
+
+html[data-platform="android"] .android-quantity-stepper output {
+  display: grid;
+  place-items: center;
+  color: var(--brand-dark);
+  background: var(--brand-soft, #ede2f7);
+  border: 1px solid #c6b0dc;
+  border-radius: 9px;
+  font-size: 1.34rem;
+  font-weight: 800;
+}
+
+html[data-platform="android"] .android-merch-fields {
+  display: grid;
+  gap: .68rem;
+}
+
+html[data-platform="android"] .catalog-merch-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-platform="android"] .catalog-merch-aside {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-items: start;
+  grid-column: auto;
+  grid-row: auto;
+  gap: .55rem;
+}
+
+html[data-platform="android"] .catalog-form-grid.two {
+  grid-template-columns: repeat(2, minmax(0,1fr));
+}
+
+html[data-platform="android"] .android-merch-category {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+html[data-platform="android"] .android-merch-category legend {
+  font-size: .78rem;
+  font-weight: 650;
+  padding: 0;
+  margin-bottom: .33rem;
+}
+
+html[data-platform="android"] .android-merch-fields .merchandise-description {
+  margin: 0;
+}
+
+html[data-platform="android"] .catalog-merch-aside .catalog-panel {
+  padding: .65rem;
+}
+
+html[data-platform="android"] .catalog-merch-image .catalog-button {
+  width: 100%;
+  padding-inline: .35rem;
+}
+
+html[data-platform="android"] .catalog-stock-summary :is(h2, dt, dd) {
+  overflow-wrap: anywhere;
+}
+
+html[data-platform="android"] .catalog-merch-aside .catalog-stock-summary {
+  background: #e0f4ef;
+  color: #076456;
+  border-color: #9ad1c5;
+}
+
+html[data-platform="android"] .android-stock-final {
+  display: grid;
+  gap: .22rem;
+  padding-block-start: .33rem;
+}
+
+html[data-platform="android"] .android-stock-final output {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+html[data-platform="android"] .catalog-merch-grid .catalog-form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  margin-top: .1rem;
+}
+
+html[data-platform="android"] .catalog-notifications .android-alert-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: .5rem;
+}
+
+html[data-platform="android"] .catalog-field .android-alert-select {
+  background: #7941ac;
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+html[data-platform="android"] .catalog-field .android-alert-select option {
+  background: #fff;
+  color: var(--catalog-ink);
+}
+
+html[data-platform="android"] .catalog-alert {
+  border-block-color: var(--catalog-android-border);
+  border-inline-end-color: var(--catalog-android-border);
+  border-left-width: 5px;
+}
+
+html[data-platform="android"] .catalog-notifications .catalog-alert.low {
+  border-inline-start-color: #d49221;
+}
+
+html[data-platform="android"] .catalog-notifications .catalog-alert.out {
+  border-inline-start-color: #e5484d;
+}
+
+html[data-platform="android"] .android-alert-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: .45rem;
+}
+
+html[data-platform="android"] .android-alert-head .catalog-badge {
+  font-size: .8rem;
+}
+
+html[data-platform="android"] .catalog-alert .android-alert-product {
+  margin-top: .45rem;
+  margin-bottom: .25rem;
+}
+
+html[data-platform="android"] .catalog-alert .catalog-alert-bottom {
+  grid-template-columns: minmax(0,1fr);
+}
+
+html[data-platform="android"] .catalog-alert-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+}
+
+html[data-platform="android"] .catalog-alert-actions .catalog-alert-read {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+html[data-platform="android"] .catalog-alert-actions .catalog-alert-receipt {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+html[data-platform="android"] .catalog-alert-actions:not(:has(.catalog-alert-receipt)) > :first-child {
+  grid-column: 1 / -1;
+}
+
+html[data-platform="android"] .catalog-alert-actions .catalog-button {
+  padding-inline: .4rem;
+}
+
+@media (max-width: 350px) {
+  html[data-platform="android"] .catalog-notifications .android-catalog-heading > .btn span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  html[data-platform="android"] .catalog-notifications .android-catalog-heading > .btn {
+    width: 48px;
+    padding-inline: 0;
+  }
+}

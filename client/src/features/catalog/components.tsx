@@ -1,13 +1,33 @@
 import { AlertCircle, Box, CircleCheck, Gem, LoaderCircle, PackageSearch, Sparkles, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiBlob } from '../../lib/api.js'
+import { isAndroidApp } from '../../lib/platform.js'
 import { statuses, type Status } from './model.js'
 
 type PictureProduct = { code: string; name: string; imageUrl?: string | null }
 
 export function ProductImage({ product, className = '' }: { product: PictureProduct; className?: string }) {
   const [failed, setFailed] = useState<string>()
-  const source = product.imageUrl
+  const protectedPath = isAndroidApp && product.imageUrl?.startsWith('/api/') ? product.imageUrl : undefined
+  const [nativeImage, setNativeImage] = useState<{ path: string; url: string }>()
+  const source = !protectedPath ? product.imageUrl : nativeImage?.path === protectedPath ? nativeImage.url : undefined
+
+  useEffect(() => {
+    if (!protectedPath) return
+    const controller = new AbortController()
+    let objectUrl: string | undefined
+    void apiBlob(protectedPath, { signal: controller.signal }).then((blob) => {
+      if (controller.signal.aborted || !blob.type.startsWith('image/')) return
+      objectUrl = URL.createObjectURL(blob)
+      setNativeImage({ path: protectedPath, url: objectUrl })
+    }).catch(() => { /* Show the catalog placeholder when the picture is unavailable. */ })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [protectedPath])
+
   const Fallback = product.code.startsWith('BIS') ? Gem : product.code.startsWith('MAQ') ? Sparkles : Box
   return (
     <span className={`catalog-image ${className}`}>

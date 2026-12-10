@@ -34,6 +34,21 @@ export function findCustomer(db: DatabaseSync, identification: string) {
   return db.prepare(`SELECT ${customerColumns} FROM customers WHERE identification = ?`).get(identification) as Customer | undefined
 }
 
+export const customerNameSchema = z.string().trim().min(2).max(80).transform(normalizedText)
+
+type CustomerMatch = Pick<Customer, 'id' | 'identification' | 'firstName' | 'lastName' | 'phone'>
+
+export function searchCustomers(db: DatabaseSync, name: string) {
+  return db.prepare(`
+    SELECT id, identification, first_name AS firstName, last_name AS lastName, phone
+    FROM customers
+    WHERE instr(normalize(first_name || ' ' || last_name), normalize(?)) > 0
+       OR instr(normalize(last_name || ' ' || first_name), normalize(?)) > 0
+    ORDER BY normalize(last_name), normalize(first_name), id
+    LIMIT 16
+  `).all(name, name) as CustomerMatch[]
+}
+
 export function createCustomer(db: DatabaseSync, customer: z.infer<typeof customerSchema>) {
   const result = db.prepare(`
     INSERT INTO customers (identification, first_name, last_name, phone, email, address)
