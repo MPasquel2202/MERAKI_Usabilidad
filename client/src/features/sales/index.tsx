@@ -1,3 +1,4 @@
+import { isOfflineDemo } from '../../lib/platform.js'
 import {useEffect, useEffectEvent, useRef, useState} from 'react'
 import {Link, Navigate, useLocation, useNavigate} from 'react-router-dom'
 import {UserRound} from 'lucide-react'
@@ -243,7 +244,7 @@ export function SaleFlow({userId, mobile = false}: {userId: number; mobile?: boo
 
   async function submit() {
     if (busyRef.current || pending || !customer || !checked || !lines.length || lines.some(line => line.quantity > line.product.stock)) return
-    if (mobile && !navigator.onLine) {
+    if (mobile && !isOfflineDemo && !navigator.onLine) {
       setError('Sin conexión. Vuelve a conectarte al servidor para confirmar la venta.')
       return
     }

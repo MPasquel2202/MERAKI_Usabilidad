@@ -134,3 +134,8 @@ html[data-platform="android"] {
 
 .android-page-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem }
 [data-platform="android"] .android-refresh { width: 42px; min-height: 48px; background: var(--android-lavender); flex: none }
+
+.android-demo-access { margin-top: .7rem }
+.android-demo-access summary { cursor: pointer; font-weight: 800 }
+.android-demo-access p { margin-top: .5rem }
+.android-demo-access ul { padding-inline-start: 1rem }

@@ -1,5 +1,7 @@
 apply plugin: 'com.android.application'
 
+def offlineDemo = providers.gradleProperty('merakiOfflineDemo').orNull == 'true'
+
 android {
     namespace "ec.edu.espe.meraki.comercial"
     compileSdk rootProject.ext.compileSdkVersion
@@ -10,6 +12,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        manifestPlaceholders = [merakiAppLabel: "MERAKI Comercial"]
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -17,6 +20,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            if (offlineDemo) {
+                applicationIdSuffix '.demo'
+                manifestPlaceholders = [merakiAppLabel: "MERAKI Comercial Demo"]
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
@@ -53,9 +62,14 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
             if (!configFile.exists() || !file('src/main/assets/public/index.html').exists()) {
                 throw new GradleException('Sincroniza el cliente con npm run android:sync -- <origen API>.')
             }
-            def origin = new groovy.json.JsonSlurper().parse(configFile).plugins?.MerakiNative?.apiOrigin
-            if (!origin || (variantName == 'release' && !origin.startsWith('https://'))) {
-                throw new GradleException('La versión release requiere un origen HTTPS; sincroniza el cliente con esa URL.')
+            def transport = new groovy.json.JsonSlurper().parse(configFile).plugins?.MerakiNative
+            def localAssets = transport?.offlineDemo == true
+            if (localAssets != offlineDemo || (localAssets && variantName != 'debug')) {
+                throw new GradleException('Usa npm run android:demo para compilar la demo local.')
+            }
+            def origin = transport?.apiOrigin
+            if (!localAssets && (!origin || (variantName == 'release' && !origin.startsWith('https://')))) {
+                throw new GradleException('La versión conectada requiere sincronizar un origen de API. Release exige HTTPS.')
             }
             if (variantName == 'debug' && !policyFile.exists()) {
                 throw new GradleException('Falta la política de red. Usa npm run android:sync -- <origen API>.')

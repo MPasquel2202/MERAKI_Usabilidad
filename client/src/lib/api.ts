@@ -1,5 +1,5 @@
 import { requestAndroidApi, saveAndroidFile } from './android-transport.js'
-import { isAndroidApp } from './platform.js'
+import { isAndroidApp, isOfflineDemo } from './platform.js'
 
 export class ApiError extends Error {
   code: string
@@ -22,6 +22,10 @@ export function json(method: string, body?: unknown): RequestInit {
 
 async function request(url: string, options?: RequestInit, binary = false) {
   const path = url.startsWith('/api/') ? url : `/api${url}`
+  if (isOfflineDemo) {
+    const { requestOfflineApi } = await import('./offline/request.js')
+    return requestOfflineApi(path, options)
+  }
   return isAndroidApp ? requestAndroidApi(path, options, binary) : fetch(path, options)
 }
 
@@ -48,7 +52,10 @@ export async function apiBlob(url: string, options?: RequestInit): Promise<Blob>
 }
 
 export function errorText(error: unknown) {
-  return error instanceof ApiError ? error.message : 'No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.'
+  if (error instanceof ApiError) return error.message
+  return isOfflineDemo
+    ? 'No se pudo completar la operación en el dispositivo. Vuelve a intentarlo.'
+    : 'No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.'
 }
 
 export async function download(url: string, filename: string) {

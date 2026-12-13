@@ -1,5 +1,42 @@
 # MERAKI Comercial para Android
 
+## Demo autónoma para el estudio de usabilidad
+
+La variante **MERAKI Comercial Demo** incluye el frontend y el catálogo de prueba. Los clientes, inventario, alertas y ventas se guardan de forma persistente en el dispositivo. Iniciar sesión, vender y generar el comprobante PDF funcionan con el teléfono desconectado. Instalar la demo en otro teléfono crea otro conjunto de datos de prueba.
+
+### Instalar y entrar
+
+1. Transfiere **MERAKI-Comercial-demo.apk** al teléfono Android e inicia la instalación desde Archivos. Si Android lo solicita, habilita la instalación para la aplicación que abrió el archivo y continúa.
+2. Abre **MERAKI Comercial Demo**. Desde **Cuentas de prueba** puedes consultar los accesos para los tres roles.
+3. Entra con `gerente@meraki.test`, `vendedor@meraki.test` o `cajero@meraki.test`. La contraseña común es `MerakiDemo2026!`.
+
+La demo se instala con un identificador propio, `ec.edu.espe.meraki.comercial.demo`. Para volver a los datos iniciales, borra el almacenamiento de la **demo** en los ajustes de Android. Eso elimina los registros creados durante la prueba en ese teléfono.
+
+### Volver a compilar
+
+Desde la raíz del repositorio, con JDK 21, Android SDK Platform 35 y Android SDK Build Tools 34.0.0 y 35.0.0:
+
+```sh
+npm ci
+npm run android:demo
+```
+
+El APK queda en `android/app/build/outputs/apk/debug/MERAKI-Comercial-demo.apk`. Para instalar desde tu PC con el teléfono conectado y depuración USB habilitada, usa:
+
+```sh
+adb install -r android/app/build/outputs/apk/debug/MERAKI-Comercial-demo.apk
+```
+
+Para verificar el frontend autónomo en Chromium sin red, ejecuta `npm run test:mobile-offline`. El ensayo usa una instalación de prueba separada y comprueba que nunca se solicite una API externa.
+
+### Verificación de la demo
+
+La firma y el contenido del APK debug se verificaron con Android Build Tools. Las dos pruebas de Chromium sin conexión pasaron contra los recursos extraídos del APK final. Comprobaron el alta de un cliente, la venta y el cambio de existencias, la persistencia al recargar, los PDF, la reposición y los permisos. El puente Android se emuló en estas pruebas. La instalación y los selectores nativos quedan por comprobar en un teléfono físico.
+
+Para repetir la prueba con el contenido del instalador, extrae el APK como archivo ZIP y configura `MERAKI_OFFLINE_TEST_WEB_DIR` con la ruta completa a su carpeta `assets/public` antes de ejecutar `npm run test:mobile-offline`.
+
+## Variante conectada del proyecto original
+
 La aplicación Android incluye el frontend React compilado dentro del APK mediante Capacitor 7. PC y Android llaman al mismo servidor Express y comparten sus cuentas, permisos, clientes, facturas y existencias en SQLite. El APK requiere acceso al servidor para operar. El servidor puede atender la web y la API en el mismo puerto.
 
 ## Requisitos

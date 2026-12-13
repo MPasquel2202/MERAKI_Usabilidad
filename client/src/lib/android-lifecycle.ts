@@ -2,7 +2,7 @@ import { App as NativeApp } from '@capacitor/app'
 import type { PluginListenerHandle } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { isAndroidApp } from './platform.js'
+import { isAndroidApp, isOfflineDemo } from './platform.js'
 
 export function useAndroidBack() {
   const location = useLocation()
@@ -55,7 +55,7 @@ export function useAndroidConnection() {
       void handle.then((listener) => listener?.remove()).catch(() => undefined)
     }
   }, [])
-  return connected
+  return isOfflineDemo || connected
 }
 
 export function useAndroidRefresh(refresh: () => void) {

@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const [task, input, extra] = process.argv.slice(2)
 const projectDir = fileURLToPath(new URL('../', import.meta.url))
 const androidDir = join(projectDir, 'android')
-const usage = 'Uso: npm run android:sync|android:apk -- <origen API, por ejemplo http://10.0.2.2:3000>'
+const usage = 'Usa npm run android:demo para la demo local o npm run android:sync|android:apk -- <origen API> para la app conectada.'
 
 function localHost(hostname) {
   const [first, second] = hostname.split('.').map(Number)
@@ -38,11 +38,17 @@ function run(command, args, options = {}) {
 }
 
 try {
-  if (!['sync', 'apk'].includes(task) || extra || !(input || process.env.VITE_MERAKI_API_ORIGIN)) {
+  const demo = task === 'demo'
+  const origin = input || process.env.VITE_MERAKI_API_ORIGIN
+  if (!['sync', 'apk', 'demo'].includes(task) || extra || (demo ? Boolean(input) : !origin)) {
     throw new Error(usage)
   }
-  const url = apiOrigin(input || process.env.VITE_MERAKI_API_ORIGIN)
-  const env = { ...process.env, VITE_MERAKI_API_ORIGIN: url.origin }
+  const url = demo ? null : apiOrigin(origin)
+  const env = {
+    ...process.env,
+    VITE_MERAKI_API_ORIGIN: url?.origin ?? '',
+    VITE_MERAKI_OFFLINE_DEMO: demo ? '1' : '0',
+  }
   run(process.execPath, [
     'node_modules/vite/bin/vite.js', 'build', '--mode', 'android', '--outDir', '../dist/mobile',
   ], { env })
@@ -50,7 +56,7 @@ try {
 
   const networkResources = join(androidDir, 'app', 'src', 'debug', 'res', 'xml')
   mkdirSync(networkResources, { recursive: true })
-  const debugException = url.protocol === 'http:' ? `
+  const debugException = url?.protocol === 'http:' ? `
   <domain-config cleartextTrafficPermitted="true">
     <domain includeSubdomains="false">${url.hostname}</domain>
   </domain-config>` : ''
@@ -60,13 +66,17 @@ try {
 </network-security-config>
 `)
 
-  if (task === 'apk') {
+  if (task !== 'sync') {
     const windows = process.platform === 'win32'
-    run(windows ? 'gradlew.bat' : './gradlew', ['assembleDebug'], {
+    const gradleArgs = demo ? ['-PmerakiOfflineDemo=true', ':app:assembleDebug'] : [':app:assembleDebug']
+    run(windows ? 'gradlew.bat' : './gradlew', gradleArgs, {
       cwd: androidDir,
       shell: windows,
     })
-    console.log('APK: android/app/build/outputs/apk/debug/app-debug.apk')
+    const apkDir = 'android/app/build/outputs/apk/debug'
+    const apk = demo ? 'MERAKI-Comercial-demo.apk' : 'app-debug.apk'
+    if (demo) copyFileSync(join(projectDir, apkDir, 'app-debug.apk'), join(projectDir, apkDir, apk))
+    console.log(`APK: ${apkDir}/${apk}`)
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)

@@ -11,15 +11,18 @@ type SavedFile = { filename: string; contentType: string; base64: string }
 type NativeMethod = { plugin: string; method: string; options?: unknown }
 type MobileEvent = 'backButton' | 'resume' | 'appStateChange'
 
-export async function installAndroidBridge(context: BrowserContext, origin: string) {
+export async function installAndroidBridge(context: BrowserContext, origin: string | null) {
   const saved: SavedFile[] = []
   const shared: string[][] = []
+  const requestAttempts: string[] = []
   const fetched: { path: string; method: string; status: number; data?: unknown; requestBody?: string }[] = []
   let nextSaleNetworkFailure: 'before' | 'after' | undefined
 
   await context.exposeBinding('merakiNativeCall', async (_source, call: NativeMethod) => {
     if (call.plugin === 'MerakiNative' && call.method === 'request') {
       const options = call.options as RequestOptions
+      requestAttempts.push(options.path)
+      if (origin === null) throw new Error('El puente no tiene conexión con un servidor.')
       if (!options.path.startsWith('/api/') || new URL(options.path, origin).origin !== origin) {
         throw new Error('Ruta API no permitida en la prueba.')
       }
@@ -112,7 +115,7 @@ export async function installAndroidBridge(context: BrowserContext, origin: stri
   })
 
   return {
-    saved, shared, fetched,
+    saved, shared, fetched, requestAttempts,
     failNextSale(position: 'before' | 'after') { nextSaleNetworkFailure = position },
   }
 }

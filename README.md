@@ -50,7 +50,7 @@ La compilación se sirve en `http://127.0.0.1:3000/login` desde el equipo que ej
 
 ## Android
 
-Consulta [la guía de Android](README_MOVIL.md) para configurar el mismo backend en el teléfono, compilar el APK e instalarlo.
+Consulta [la guía de Android](README_MOVIL.md) para instalar o compilar la demo autónoma de usabilidad y consultar la configuración de la variante conectada.
 
 ## Verificación
 

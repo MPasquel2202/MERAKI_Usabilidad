@@ -10,7 +10,7 @@ import { SaleFlow, InvoiceView, clearPendingSale } from './features/sales/index.
 import { Dashboard, History, RecentInvoices, Reports } from './overview.js'
 import { MobileSaleDraftProvider, useMobileSaleDraft } from './features/sales/mobile-cart.js'
 import { MobileCustomers } from './features/sales/mobile-customers.js'
-import { isAndroidApp } from './lib/platform.js'
+import { isAndroidApp, isOfflineDemo } from './lib/platform.js'
 import { useAndroidBack, useAndroidConnection } from './lib/android-lifecycle.js'
 
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -70,7 +70,19 @@ function Login({ onLogin, connected }: { onLogin: (user: User) => void; connecte
           <button className="btn primary login-submit" disabled={busy}>{busy ? 'Validando…' : 'Iniciar sesión'} {!busy && !isAndroidApp && <ArrowRight size={17} />}</button>
         </form>
         <button className="login-help" type="button" aria-expanded={help} onClick={() => setHelp(!help)}><CircleHelp size={16} /> Recuperar contraseña</button>
-        {help && <p className="notice">La recuperación por correo está pendiente de configuración. Solicita ayuda a la persona responsable del sistema.</p>}
+        {help && <p className="notice">{isOfflineDemo
+          ? 'Puedes volver a entrar con cualquiera de las cuentas de demostración.'
+          : 'La recuperación por correo está pendiente de configuración. Solicita ayuda a la persona responsable del sistema.'}</p>}
+        {isOfflineDemo && <details className="notice android-demo-access">
+          <summary>Cuentas de prueba</summary>
+          <p>Los datos de esta demo se guardan en el teléfono.</p>
+          <ul>
+            <li>Gerencia · gerente@meraki.test</li>
+            <li>Ventas · vendedor@meraki.test</li>
+            <li>Caja · cajero@meraki.test</li>
+          </ul>
+          <p>Contraseña común: <strong>MerakiDemo2026!</strong></p>
+        </details>}
       </section>
     </div>
   </main>
