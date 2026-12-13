@@ -1,8 +1,9 @@
 import { ArrowLeft, CircleCheck, ImagePlus, Plus, Save, Search, Trash2 } from 'lucide-react'
-import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, errorText, json } from '../../lib/api.js'
 import { newOperationKey } from '../../lib/operation-key.js'
+import { isAndroidApp } from '../../lib/platform.js'
 import { CatalogState, ProductImage, StockBadge } from './components.js'
 import { type CatalogProps, type Category, type Product, type ProductList, priceToCents, useCatalogResource } from './model.js'
 
@@ -26,8 +27,10 @@ export function Merchandise({ onChange }: CatalogProps) {
   const product = useCatalogResource<{ product: Product }>(selected ? `/products/${encodeURIComponent(selected)}` : null)
   const categories = useCatalogResource<{ categories: Category[] }>('/categories')
   return <div className="catalog-page">
-    <Link className="catalog-back" to="/inventario"><ArrowLeft size={17} /> Inventario de productos</Link>
-    <header className="catalog-heading"><div><h1>Registro de mercadería</h1><p>Registra un producto o actualiza los datos y las existencias del catálogo.</p></div></header>
+    {!isAndroidApp && <>
+      <Link className="catalog-back" to="/inventario"><ArrowLeft size={17} /> Inventario de productos</Link>
+      <header className="catalog-heading"><div><h1>Registro de mercadería</h1><p>Registra un producto o actualiza los datos y las existencias del catálogo.</p></div></header>
+    </>}
     <CatalogState loading={product.loading || categories.loading} error={product.error || categories.error} retry={() => { product.reload(); categories.reload() }}>
       {categories.data && (!selected || product.data) && <MerchandiseForm
         key={selected || 'new'}
@@ -94,6 +97,15 @@ function MerchandiseForm({ initial, categories, onSelect, onChange }: {
   const dirty = JSON.stringify(values) !== JSON.stringify(fieldsFor(current)) || image !== undefined
   const isTargetValid = Number.isInteger(quantity) && quantity >= 0 && targetStock <= stockLimit
 
+  useEffect(() => {
+    if (!isAndroidApp) return
+    function beforeBack(event: Event) {
+      if (savingLock.current || (dirty && !window.confirm('¿Descartar los cambios del registro?'))) event.preventDefault()
+    }
+    window.addEventListener('meraki:android-back', beforeBack)
+    return () => window.removeEventListener('meraki:android-back', beforeBack)
+  }, [dirty])
+
   function change(key: keyof MerchandiseValues, value: string) {
     setValues(previous => ({ ...previous, [key]: value, ...(key === 'categoryId' && { subcategoryId: '' }) }))
     setError('')
@@ -101,7 +113,7 @@ function MerchandiseForm({ initial, categories, onSelect, onChange }: {
   }
 
   function discardAllowed() {
-    return !dirty || window.confirm('¿Descartar los cambios del registro?')
+    return !savingLock.current && (!dirty || window.confirm('¿Descartar los cambios del registro?'))
   }
 
   function selectProduct(id?: number) {
@@ -203,8 +215,37 @@ function MerchandiseForm({ initial, categories, onSelect, onChange }: {
   }
 
   const previewImage = image === undefined ? current?.imageUrl : image
-  return <div className="catalog-merchandise">
-    <section className="card catalog-panel merchandise-search" aria-labelledby="merchandise-search-heading">
+  const codeField = <label className="field catalog-field"><span>{isAndroidApp ? 'Código' : 'Código del producto'}</span><input required maxLength={40} name="code" autoComplete="off" value={values.code} onChange={event => change('code', event.target.value)} placeholder="Ej. BIS004" /></label>
+  const nameField = <label className="field catalog-field"><span>Nombre del producto</span><input required maxLength={120} name="name" value={values.name} onChange={event => change('name', event.target.value)} placeholder="Ej. Aretes de plata" /></label>
+  const categoryField = isAndroidApp
+    ? <fieldset className="android-merch-category">
+      <legend>Categoría</legend>
+      <div className="android-catalog-options">
+        {categories.map(category => <button type="button" key={category.id} className={`btn catalog-button ${values.categoryId === String(category.id) ? 'primary' : ''}`}
+          aria-pressed={values.categoryId === String(category.id)} onClick={() => {
+            if (values.categoryId !== String(category.id)) change('categoryId', String(category.id))
+          }}>{category.name}</button>)}
+      </div>
+    </fieldset>
+    : <label className="field catalog-field">
+      <span id="merchandise-category-label">Categoría</span>
+      <select aria-labelledby="merchandise-category-label" required value={values.categoryId} onChange={event => change('categoryId', event.target.value)}>
+        <option value="">Selecciona una categoría</option>
+        {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+      </select>
+    </label>
+  const subcategoryField = <label className="field catalog-field">
+    <span id="merchandise-subcategory-label">Subcategoría</span>
+    <select aria-labelledby="merchandise-subcategory-label" required value={values.subcategoryId} disabled={!selectedCategory} onChange={event => change('subcategoryId', event.target.value)}>
+      <option value="">Selecciona una subcategoría</option>
+      {selectedCategory?.subcategories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+    </select>
+  </label>
+  const descriptionField = <label className="field catalog-field merchandise-description"><span>Descripción <small>(opcional)</small></span><textarea rows={3} maxLength={500} value={values.description} onChange={event => change('description', event.target.value)} placeholder="Características del producto" /></label>
+  const priceField = <label className="field catalog-field"><span>{isAndroidApp ? 'Precio (USD)' : 'Precio unitario sin IVA'}</span><span className="catalog-price-field"><span aria-hidden="true">$</span><input required inputMode="decimal" name="price" placeholder="0,00" value={values.price} onChange={event => change('price', event.target.value)} /></span></label>
+  const quantityField = <label className="field catalog-field"><span>{current ? 'Cantidad recibida' : 'Cantidad inicial'}</span><input type="number" inputMode="numeric" min={0} max={stockLimit} step={1} value={values.quantity} onChange={event => change('quantity', event.target.value)} placeholder="0" /></label>
+  const minimumField = <label className="field catalog-field"><span>{isAndroidApp ? 'Stock mínimo' : 'Existencias mínimas'}</span><input required type="number" inputMode="numeric" min={0} max={stockLimit} step={1} value={values.minStock} onChange={event => change('minStock', event.target.value)} /></label>
+  const searchPanel = <section className="card catalog-panel merchandise-search" aria-labelledby="merchandise-search-heading">
       <h2 id="merchandise-search-heading">Datos del producto</h2>
       <form onSubmit={event => {
         event.preventDefault()
@@ -229,40 +270,40 @@ function MerchandiseForm({ initial, categories, onSelect, onChange }: {
           : <p className="catalog-muted" role="status">No se encontraron productos para «{searched}».</p>}
       </CatalogState>}
     </section>
+  return <div className="catalog-merchandise">
+    {isAndroidApp ? <>
+      <header className="android-catalog-heading">
+        <button type="button" className="btn catalog-button tinted" onClick={() => { if (discardAllowed()) navigate('/inventario') }}><ArrowLeft size={17} aria-hidden="true" /> Volver</button>
+        <h1>Mercadería</h1>
+      </header>
+      <details className="android-merch-search">
+        <summary><Search size={18} aria-hidden="true" /> Buscar o cambiar producto</summary>
+        {searchPanel}
+      </details>
+    </> : searchPanel}
     <form className="catalog-merch-grid" onSubmit={save}>
       <section className="card catalog-panel catalog-merch-fields" aria-label="Datos y cantidades">
         <div className="catalog-panel-header">
           <span className={`catalog-tag ${current ? 'existing' : ''}`}>{current ? 'Producto existente' : 'Nuevo producto'}</span>
           {current && <StockBadge status={current.status} />}
         </div>
-        <div className="catalog-form-grid two">
-          <label className="field catalog-field"><span>Código del producto</span><input required maxLength={40} name="code" autoComplete="off" value={values.code} onChange={event => change('code', event.target.value)} placeholder="Ej. BIS004" /></label>
-          <label className="field catalog-field"><span>Nombre del producto</span><input required maxLength={120} name="name" value={values.name} onChange={event => change('name', event.target.value)} placeholder="Ej. Aretes de plata" /></label>
-          <label className="field catalog-field">
-            <span id="merchandise-category-label">Categoría</span>
-            <select aria-labelledby="merchandise-category-label" required value={values.categoryId} onChange={event => change('categoryId', event.target.value)}>
-              <option value="">Selecciona una categoría</option>
-              {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
-          </label>
-          <label className="field catalog-field">
-            <span id="merchandise-subcategory-label">Subcategoría</span>
-            <select aria-labelledby="merchandise-subcategory-label" required value={values.subcategoryId} disabled={!selectedCategory} onChange={event => change('subcategoryId', event.target.value)}>
-              <option value="">Selecciona una subcategoría</option>
-              {selectedCategory?.subcategories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
-          </label>
-        </div>
-        <label className="field catalog-field merchandise-description"><span>Descripción <small>(opcional)</small></span><textarea rows={3} maxLength={500} value={values.description} onChange={event => change('description', event.target.value)} placeholder="Características del producto" /></label>
-        <div className="catalog-form-grid three">
-          <label className="field catalog-field"><span>Precio unitario sin IVA</span><span className="catalog-price-field"><span aria-hidden="true">$</span><input required inputMode="decimal" name="price" placeholder="0,00" value={values.price} onChange={event => change('price', event.target.value)} /></span></label>
-          <label className="field catalog-field"><span>{current ? 'Cantidad recibida' : 'Cantidad inicial'}</span><input type="number" inputMode="numeric" min={0} max={stockLimit} step={1} value={values.quantity} onChange={event => change('quantity', event.target.value)} placeholder="0" /></label>
-          <label className="field catalog-field"><span>Existencias mínimas</span><input required type="number" inputMode="numeric" min={0} max={stockLimit} step={1} value={values.minStock} onChange={event => change('minStock', event.target.value)} /></label>
-        </div>
+        {isAndroidApp ? <div className="android-merch-fields">
+          <div className="catalog-form-grid two">{codeField}{priceField}</div>
+          {nameField}{categoryField}{subcategoryField}
+          <div className="catalog-form-grid two">{quantityField}{minimumField}</div>
+          <details className="android-merch-description">
+            <summary>Descripción (opcional)</summary>
+            {descriptionField}
+          </details>
+        </div> : <>
+          <div className="catalog-form-grid two">{codeField}{nameField}{categoryField}{subcategoryField}</div>
+          {descriptionField}
+          <div className="catalog-form-grid three">{priceField}{quantityField}{minimumField}</div>
+        </>}
         <p className="catalog-muted">Ingresa cantidades enteras. Si solo vas a editar los datos, deja la cantidad en cero.</p>
       </section>
       <aside className="catalog-merch-aside">
-        <section className="card catalog-panel" aria-labelledby="merchandise-image-heading">
+        <section className="card catalog-panel catalog-merch-image" aria-labelledby="merchandise-image-heading">
           <h2 id="merchandise-image-heading">Imagen del producto</h2>
           <ProductImage className="catalog-image-preview" product={{ code: values.code, name: values.name || 'Vista previa del producto', imageUrl: previewImage }} />
           <input ref={fileInput} type="file" accept={imageTypes.join(',')} hidden onChange={loadImage} />
@@ -272,12 +313,15 @@ function MerchandiseForm({ initial, categories, onSelect, onChange }: {
           {imageError && <p className="catalog-error" role="alert">{imageError}</p>}
         </section>
         <section className="card catalog-panel catalog-stock-summary" aria-labelledby="stock-summary-heading">
-          <h2 id="stock-summary-heading">Resumen de existencias</h2>
-          <dl>
+          <h2 id="stock-summary-heading">{isAndroidApp ? 'Stock final' : 'Resumen de existencias'}</h2>
+          {isAndroidApp ? <div className="android-stock-final">
+            <output aria-label="Existencias previstas">{isTargetValid ? `${targetStock} unidades` : '—'}</output>
+            <small>Stock actual: {currentStock}</small>
+          </div> : <dl>
             <div><dt>Existencias actuales</dt><dd>{currentStock} unidades</dd></div>
             <div><dt>{current ? 'Cantidad recibida' : 'Cantidad inicial'}</dt><dd>{isTargetValid ? `${quantity} unidades` : '—'}</dd></div>
             <div><dt>Existencias previstas</dt><dd>{isTargetValid ? `${targetStock} unidades` : '—'}</dd></div>
-          </dl>
+          </dl>}
         </section>
       </aside>
       <div className="catalog-form-feedback">
@@ -285,7 +329,7 @@ function MerchandiseForm({ initial, categories, onSelect, onChange }: {
         {success && <p className="catalog-success" role="status"><CircleCheck size={18} /> {success}</p>}
         <div className="catalog-form-actions">
           <button type="button" className="btn catalog-button" disabled={saving} onClick={() => { if (discardAllowed()) navigate('/inventario') }}>Cancelar</button>
-          <button className="btn catalog-button primary" disabled={saving || imageBusy}><Save size={17} /> {saving ? 'Guardando…' : 'Guardar registro'}</button>
+          <button className="btn catalog-button primary" disabled={saving || imageBusy}><Save size={17} /> {saving ? 'Guardando…' : isAndroidApp ? 'Guardar' : 'Guardar registro'}</button>
         </div>
       </div>
     </form>

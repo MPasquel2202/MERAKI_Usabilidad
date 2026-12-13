@@ -1,0 +1,141 @@
+html[data-platform="android"] {
+  --android-safe-top: env(safe-area-inset-top, 0px);
+  --android-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --android-bottom-bar: 64px;
+  --android-border: #c4a9dd;
+  --android-lavender: #eee1f7;
+  --android-violet: #6b32a0;
+  --android-ink: #3c1763;
+}
+
+[data-platform="android"] .app-shell { display: block }
+[data-platform="android"] :is(.sidebar, .topbar-context, .profile-chevron) { display: none }
+[data-platform="android"] .mobile-brand { display: block }
+[data-platform="android"] .topbar {
+  min-height: calc(62px + var(--android-safe-top));
+  padding: calc(.42rem + var(--android-safe-top)) .85rem .42rem;
+  border-bottom-color: var(--android-border);
+}
+[data-platform="android"] .topbar-actions { gap: .55rem }
+[data-platform="android"] .brand-compact .brand-symbol {
+  width: 40px; height: 40px; border: 1px solid var(--brand-dark); color: var(--brand-dark); background: var(--android-lavender);
+}
+[data-platform="android"] .brand-compact small { font-size: .69rem; letter-spacing: 0; margin-top: .25rem; opacity: 1; color: var(--muted) }
+[data-platform="android"] .profile-name { display: none }
+[data-platform="android"] .profile-button { min-width: 44px; justify-content: center }
+[data-platform="android"] .avatar { width: 42px; height: 42px; font-size: .8rem }
+[data-platform="android"] .topbar-bell { width: 46px; height: 46px; border: 1px solid var(--brand-dark); background: var(--android-lavender); border-radius: 11px }
+[data-platform="android"] .bell-dot, .android-nav-badge {
+  display: grid; place-items: center; position: absolute; min-width: 19px; width: auto; height: 19px; padding: 0 .2rem;
+  border: 2px solid #fff; border-radius: 999px; font-size: .62rem; font-weight: 800; color: #fff; line-height: 1;
+}
+[data-platform="android"] .bell-dot { top: -5px; right: -6px; background: #b32742 }
+[data-platform="android"] .app-content {
+  max-width: 700px; padding: 1rem .8rem calc(var(--android-bottom-bar) + var(--android-safe-bottom) + 1.4rem);
+}
+[data-platform="android"] .bottom-nav {
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; min-height: calc(var(--android-bottom-bar) + var(--android-safe-bottom));
+  padding: .23rem .35rem calc(.23rem + var(--android-safe-bottom)); border-color: var(--android-border);
+}
+[data-platform="android"] .bottom-nav > :is(a, button) {
+  position: relative; min-height: 53px; padding: .25rem .06rem; color: var(--text); border: 1px solid transparent; font-size: .64rem;
+}
+[data-platform="android"] .bottom-nav > .active { background: var(--android-lavender); color: var(--android-ink); border-color: var(--brand-dark) }
+.android-nav-badge { inset: .1rem .14rem auto auto; background: var(--android-violet) }
+
+[data-platform="android"] :is(.btn, .icon-button, .field input, .field select) { min-height: 48px }
+[data-platform="android"] :is(.app-content .card, .login-form) { border-color: var(--android-border); box-shadow: 0 2px 0 #38234a12 }
+[data-platform="android"] .btn.primary {
+  background: var(--android-violet); border-color: var(--brand-dark); box-shadow: 0 2px 0 #2f184728;
+}
+[data-platform="android"] .btn.secondary { color: var(--android-ink); border-color: #9279a5 }
+[data-platform="android"] .btn.secondary:hover { background: var(--android-lavender) }
+[data-platform="android"] .field > :is(input, select, textarea) { font-size: 1rem }
+.android-offline { display: flex; gap: .55rem; align-items: center; margin-bottom: .85rem; background: var(--amber-soft); color: var(--amber-ink) }
+.android-offline svg { flex: none }
+
+[data-platform="android"] .login-screen { display: block; min-height: 100dvh; background: var(--bg) }
+[data-platform="android"] .login-brand-panel {
+  min-height: auto; display: block; padding: calc(1.45rem + var(--android-safe-top)) 1.18rem 1.65rem; border-radius: 0;
+}
+[data-platform="android"] .login-welcome { padding: 0; margin-block: 1.38rem 0 }
+[data-platform="android"] .login-welcome h2 { font-size: clamp(1.9rem,7.1vw,2.7rem) }
+[data-platform="android"] .login-welcome p { margin-top: .7rem; font-size: .88rem }
+[data-platform="android"] .login-art { display: none }
+[data-platform="android"] .login-form-area { display: block; margin: 0; padding: 0 .8rem calc(1rem + var(--android-safe-bottom)) }
+[data-platform="android"] .login-form { width: 100%; padding: 1rem; border-width: 1px; border-style: solid; border-radius: 12px }
+[data-platform="android"] .login-form h1 { font-size: 1.58rem }
+[data-platform="android"] .login-form form { gap: .8rem }
+[data-platform="android"] .login-form > .muted { margin: .35rem 0 1.05rem }
+[data-platform="android"] .login-submit { justify-content: center }
+[data-platform="android"] .login-help { width: 100%; justify-content: center; min-height: 48px; border: 1px solid #9279a5; border-radius: 9px; margin: .72rem 0 0 }
+[data-platform="android"] .login-help + .notice { margin-top: .65rem }
+
+.android-more-sheet {
+  position: fixed; inset: auto 0 var(--android-safe-bottom) 0; padding: 0; width: min(100%, 540px);
+  max-width: none; max-height: min(87dvh, calc(100dvh - var(--android-safe-top) - var(--android-safe-bottom)));
+  border: 1px solid var(--android-border); border-radius: 22px 22px 0 0; background: #fff; color: var(--text);
+}
+.android-more-sheet::backdrop { background: #24133385 }
+.android-more-content { display: grid; gap: .53rem; padding: .55rem .88rem .85rem }
+.android-more-content::before { content: ''; display: block; width: 44px; height: 4px; margin: .16rem auto 0; background: var(--android-border); border-radius: 20px }
+.android-more-content .sheet-heading h2 { font-size: 1.32rem }
+.android-more-content nav { display: grid; gap: .52rem }
+.android-more-content nav .btn { justify-content: flex-start; padding: .6rem .8rem; text-align: left }
+.android-more-content nav .btn svg { flex: none }
+.android-more-alerts { background: var(--android-lavender) }
+.android-more-alerts .status-pill { margin-inline-start: auto }
+.android-more-content .shell-logout { min-height: 48px; color: var(--danger); justify-content: center }
+
+.android-dashboard .welcome-banner { background: var(--brand-dark); padding: 1.05rem; min-height: auto }
+.android-dashboard .welcome-banner::before, .android-dashboard .welcome-banner::after { display: none }
+.android-dashboard .welcome-banner h2 { font-size: 1.42rem }
+.android-dashboard .welcome-banner p { margin-top: .4rem; font-size: .82rem }
+[data-platform="android"] .overview-page .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+[data-platform="android"] .overview-page .metric { min-height: 74px; padding: .65rem; gap: .43rem }
+[data-platform="android"] .overview-page .metric strong { font-size: 1.23rem }
+[data-platform="android"] .overview-page .metric-icon { width: 34px; height: 34px }
+[data-platform="android"] .overview-page .metric-icon.amber { box-shadow: 0 0 0 1px #e2bd6a }
+.android-shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; margin-top: .65rem }
+[data-platform="android"] .android-shortcuts > .btn { gap: .4rem; padding-inline: .38rem; min-height: 50px }
+.android-alert-link { background: var(--android-lavender); width: 100% }
+.android-back-heading { display: flex; align-items: center; justify-content: space-between; gap: .65rem }
+.android-back-heading .btn { flex: none }
+.android-back-heading h1 { flex: 1; text-align: right; font-size: clamp(1.25rem,4.9vw,1.65rem) }
+.android-invoice-list { gap: .6rem }
+.android-invoice-list > li { grid-template-columns: auto minmax(0,1fr) auto; padding: .75rem }
+.android-invoice-list > li > .btn { grid-column: 2/-1; justify-self: end; margin-top: .35rem }
+
+[data-platform="android"] .history-table { display: none }
+[data-platform="android"] .history-filter-grid { grid-template-columns: repeat(2, minmax(0,1fr)) }
+[data-platform="android"] .history-search { grid-column: 1/-1 }
+[data-platform="android"] .history-result { border: 0; box-shadow: none; background: transparent }
+[data-platform="android"] .history-cards { display: grid; gap: .62rem }
+[data-platform="android"] .history-cards > li {
+  border: 1px solid var(--android-border); border-radius: var(--radius); background: #fff; box-shadow: 0 2px 0 #38234a12;
+}
+[data-platform="android"] .history-card-top > div:first-child { min-width: 0; overflow-wrap: anywhere }
+[data-platform="android"] .history-card-top strong { font-size: .93rem }
+.android-history-total { flex: none; justify-items: end }
+.android-history-total strong { color: var(--brand-dark) }
+[data-platform="android"] .history-actions { display: grid; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column }
+[data-platform="android"] .history-actions :nth-child(2) { background: var(--android-lavender) }
+[data-platform="android"] .pagination { padding-inline: 0; border: 0 }
+[data-platform="android"] .history-dialog { max-height: calc(100dvh - var(--android-safe-top) - var(--android-safe-bottom) - 2rem) }
+
+[data-platform="android"] .reports-panels { grid-template-columns: minmax(0,1fr) }
+[data-platform="android"] .reports-toolbar { padding: 0; border: 0; box-shadow: none; background: transparent }
+[data-platform="android"] .reports-toolbar > span { display: none }
+[data-platform="android"] .period-switch { width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .54rem }
+[data-platform="android"] .report-chart { height: 182px }
+.android-category-summary { display: flex; flex-wrap: wrap; gap: .4rem .85rem; list-style: none; margin: .6rem 0 0; padding: 0; color: var(--muted); font-size: .8rem }
+.android-category-summary strong { color: var(--brand-dark) }
+.android-report-export { width: 100% }
+
+.android-page-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem }
+[data-platform="android"] .android-refresh { width: 42px; min-height: 48px; background: var(--android-lavender); flex: none }
+
+.android-demo-access { margin-top: .7rem }
+.android-demo-access summary { cursor: pointer; font-weight: 800 }
+.android-demo-access p { margin-top: .5rem }
+.android-demo-access ul { padding-inline-start: 1rem }

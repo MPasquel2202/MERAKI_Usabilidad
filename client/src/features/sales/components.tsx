@@ -112,9 +112,9 @@ export function SaleCatalog(props: CatalogProps) {
   </section>
 }
 
-export function CartPanel({lines, totals, change, remove, cancel, next}: {
+export function CartPanel({lines, totals, change, remove, cancel, next, mobile = false}: {
   lines: CartLine[]; totals: Totals; change: (id: number, quantity: number) => void; remove: (id: number) => void;
-  cancel: () => void; next: () => void;
+  cancel: () => void; next: () => void; mobile?: boolean;
 }) {
   const units = lines.reduce((total, line) => total + line.quantity, 0)
   const stockIssue = lines.some(line => line.quantity > line.product.stock)
@@ -133,15 +133,15 @@ export function CartPanel({lines, totals, change, remove, cancel, next}: {
       </div>
       {line.quantity > line.product.stock && <small className="sale-stock-warning">{line.product.stock ? `Quedan ${line.product.stock} unidades. Ajusta la cantidad.` : 'Producto agotado. Retíralo para continuar.'}</small>}
     </article>)}
-    <SaleTotals totals={totals} />
+    {!mobile && <SaleTotals totals={totals} />}
     <div className="sale-actions">
-      <button className="btn primary" disabled={!lines.length || stockIssue} type="button" onClick={next}>Continuar con el cliente <ArrowRight size={16} aria-hidden="true" /></button>
+      {!mobile && <button className="btn primary" disabled={!lines.length || stockIssue} type="button" onClick={next}>Continuar con el cliente <ArrowRight size={16} aria-hidden="true" /></button>}
       <button className="btn secondary" type="button" onClick={cancel}>Cancelar venta</button>
     </div>
   </section>
 }
 
-const customerFields = [
+export const customerFields = [
   {name: 'identification', label: 'Cédula de identidad', type: 'text', required: true, maxLength: 10},
   {name: 'firstName', label: 'Nombres', type: 'text', required: true, maxLength: 80},
   {name: 'lastName', label: 'Apellidos', type: 'text', required: true, maxLength: 80},

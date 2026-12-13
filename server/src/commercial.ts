@@ -5,8 +5,8 @@ import { positiveId } from './http.ts'
 import { invoicePdf, reportCsv, reportPdf } from './commercial-pdf.ts'
 import { dashboard, history, historyFilters, report, reportFilters, saleDetail } from './commercial-queries.ts'
 import {
-  confirmationSchema, confirmSale, createCustomer, customerSchema, findCustomer, getInvoice,
-  idempotencyKey, identificationSchema, recoverSale,
+  confirmationSchema, confirmSale, createCustomer, customerNameSchema, customerSchema, findCustomer, getInvoice,
+  idempotencyKey, identificationSchema, recoverSale, searchCustomers,
 } from './commercial-sales.ts'
 
 export { commercialSchema } from './commercial-schema.ts'
@@ -21,6 +21,10 @@ export function commercialRouter(db: DatabaseSync) {
   })
 
   router.get('/customers', (req, res) => {
+    if (req.query.identification === undefined && req.query.name !== undefined) {
+      res.json({ customers: searchCustomers(db, customerNameSchema.parse(req.query.name)) })
+      return
+    }
     const identification = identificationSchema.parse(req.query.identification)
     res.json({ customer: findCustomer(db, identification) ?? null })
   })

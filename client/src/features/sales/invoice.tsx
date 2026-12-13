@@ -1,7 +1,9 @@
 import {useEffect, useState, type FormEvent} from 'react'
-import {Link, useParams} from 'react-router-dom'
+import {Link, useNavigate, useParams} from 'react-router-dom'
 import {ArrowLeft, Check, CircleCheck, Download, Gem, Share2} from 'lucide-react'
-import {api, errorText} from '../../lib/api.js'
+import {api, apiBlob, errorText} from '../../lib/api.js'
+import {saveAndroidFile, shareAndroidFile} from '../../lib/android-transport.js'
+import {isAndroidApp} from '../../lib/platform.js'
 import {dateTime, money} from '../../lib/format.js'
 import {SaleNotice, SaleSteps, SaleTotals} from './components.js'
 import {customerName, methods, parseCash, type Customer, type Invoice, type InvoiceLine, type Method, type Totals} from './model.js'
@@ -46,21 +48,25 @@ interface PaymentProps {
   back: () => void
   locked: boolean
   busy: boolean
+  mobile?: { units: number; enabled: boolean }
 }
 
-export function PaymentPanel({totals, method, received, checked, setMethod, setReceived, setChecked, submit, back, locked, busy}: PaymentProps) {
+export function PaymentPanel({totals, method, received, checked, setMethod, setReceived, setChecked, submit, back, locked, busy, mobile}: PaymentProps) {
   const cashCents = parseCash(received)
   const change = cashCents === null ? null : cashCents - totals.totalCents
   const covered = method !== 'cash' || (change !== null && change >= 0)
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    if (checked && covered && !locked) submit()
+    if (checked && covered && !locked && (mobile?.enabled ?? true)) submit()
   }
 
   return <section className="card sale-card sale-payment" aria-labelledby="sale-payment-title">
-    <h2 id="sale-payment-title">Confirmar pago</h2>
+    {mobile ? <>
+      <div className="mobile-sale-summary-header"><h2 id="sale-payment-title">Resumen ({mobile.units} u.)</h2></div>
+      <SaleTotals totals={totals} />
+    </> : <h2 id="sale-payment-title">Confirmar pago</h2>}
     <form onSubmit={onSubmit}>
-      <fieldset disabled={locked}>
+      <fieldset disabled={locked || (mobile ? !mobile.enabled : false)}>
         <legend>Método de pago</legend>
         <div className="sale-methods">
           {methods.map(item => <button key={item.value} className="sale-filter" type="button" aria-pressed={method === item.value}
@@ -77,19 +83,19 @@ export function PaymentPanel({totals, method, received, checked, setMethod, setR
           : <SaleNotice error>El valor recibido debe cubrir {money(totals.totalCents)}.</SaleNotice>
       )}
       <div className="sale-actions">
-        <button className="btn primary" type="submit" disabled={!covered || !checked || locked}>{busy ? 'Confirmando venta…' : 'Generar factura'}</button>
-        <button className="btn secondary" type="button" disabled={locked} onClick={back}><ArrowLeft size={16} aria-hidden="true" /> Regresar</button>
+        <button className="btn primary" type="submit" disabled={!covered || !checked || locked || (mobile ? !mobile.enabled : false)}>{busy ? 'Confirmando venta…' : mobile ? 'Confirmar venta' : 'Generar factura'}</button>
+        {!mobile && <button className="btn secondary" type="button" disabled={locked} onClick={back}><ArrowLeft size={16} aria-hidden="true" /> Regresar</button>}
       </div>
     </form>
   </section>
 }
 
 async function getInvoiceFile(invoice: Invoice) {
-  const response = await fetch(`/api/invoices/${invoice.id}/pdf`, {credentials: 'same-origin', cache: 'no-store'})
-  if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) {
+  const blob = await apiBlob(`/invoices/${invoice.id}/pdf`, {credentials: 'same-origin', cache: 'no-store'})
+  if (blob.type.split(';', 1)[0] !== 'application/pdf') {
     throw new Error('No se pudo obtener el PDF. Intenta descargarlo de nuevo.')
   }
-  return new File([await response.blob()], `MERAKI-${invoice.number}.pdf`, {type: 'application/pdf'})
+  return new File([blob], `MERAKI-${invoice.number}.pdf`, {type: 'application/pdf'})
 }
 
 function download(file: File) {
@@ -113,7 +119,7 @@ function InvoiceActions({invoice}: {invoice: Invoice}) {
   async function act(action: 'download' | 'share') {
     setError('')
     setMessage('')
-    if (action === 'share' && (!navigator.share || !navigator.canShare)) {
+    if (action === 'share' && !isAndroidApp && (!navigator.share || !navigator.canShare)) {
       setMessage('Este navegador no comparte archivos desde la aplicación. Descarga el PDF para enviarlo.')
       return
     }
@@ -121,7 +127,10 @@ function InvoiceActions({invoice}: {invoice: Invoice}) {
     try {
       const report = file ?? await getInvoiceFile(invoice)
       if (!file) setFile(report)
-      if (action === 'download') {
+      if (isAndroidApp) {
+        if (action === 'share') await shareAndroidFile(report, `Factura ${invoice.number}`)
+        else if (await saveAndroidFile(report)) setMessage('PDF guardado.')
+      } else if (action === 'download') {
         download(report)
       } else if (navigator.canShare({files: [report]})) {
         await navigator.share({files: [report], title: `Factura ${invoice.number}`})
@@ -157,6 +166,7 @@ function InvoiceActions({invoice}: {invoice: Invoice}) {
 
 export function InvoiceView() {
   const {id} = useParams()
+  const navigate = useNavigate()
   const [invoice, setInvoice] = useState<Invoice>()
   const [error, setError] = useState('')
   const [attempt, retry] = useState(0)
@@ -174,7 +184,13 @@ export function InvoiceView() {
   }, [id, attempt])
 
   return <div className="sale-flow">
-    <div className="page-head"><h1 className="page-title">Factura de venta</h1></div>
+    {isAndroidApp ? <div className="android-back-heading">
+      <button className="btn secondary" type="button" onClick={() => {
+        if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
+        else navigate('/', {replace: true})
+      }}><ArrowLeft size={17} aria-hidden="true" /> Volver</button>
+      <h1 className="page-title">Factura de venta</h1>
+    </div> : <div className="page-head"><h1 className="page-title">Factura de venta</h1></div>}
     {invoice ? <>
       <SaleSteps current={2} />
       <div className="sale-grid sale-detail-grid">

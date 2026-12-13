@@ -1,0 +1,281 @@
+html[data-platform="android"] .mobile-sale-flow {
+  gap: 14px;
+}
+
+html[data-platform="android"] .sale-flow :is(.btn, .sale-filter, input:not([type="checkbox"]), .sale-qty button),
+html[data-platform="android"] .mobile-customers :is(.btn, input),
+html[data-platform="android"] .mobile-customer-new :is(.btn, input) {
+  min-height: 48px;
+}
+
+html[data-platform="android"] .sale-flow .sale-steps {
+  display: none;
+}
+
+html[data-platform="android"] .sale-flow .sale-detail-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-catalog {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-catalog > h2 {
+  display: none;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-search input,
+html[data-platform="android"] .mobile-customer-search input {
+  border-color: #ac96bf;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-product-list {
+  gap: 10px;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-product {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  padding: 12px;
+  background: var(--surface);
+  border-color: #ceb7e1;
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-product-image {
+  width: 48px;
+  height: 48px;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-unit-price {
+  align-self: center;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-product-actions {
+  grid-column: 1 / -1;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-product-actions .sale-add {
+  background: var(--brand-soft);
+  border-color: #c2a5db;
+}
+
+html[data-platform="android"] .sale-flow .sale-qty {
+  grid-template-columns: repeat(3, minmax(44px, 48px));
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-pages .btn {
+  min-width: 48px;
+}
+
+html[data-platform="android"] .mobile-sale-customer {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--brand-soft);
+  border-color: #ceb7e1;
+}
+
+html[data-platform="android"] .mobile-sale-customer > div {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+html[data-platform="android"] .mobile-sale-customer > div > span {
+  color: var(--brand-dark);
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+html[data-platform="android"] .mobile-sale-customer-icon {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: #e7d8f4;
+  color: var(--brand-dark);
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-cart .sale-actions {
+  margin-top: 8px;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-cart .sale-actions .btn {
+  justify-self: start;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-cart,
+html[data-platform="android"] .mobile-sale-flow .sale-payment {
+  border-color: #ceb7e1;
+}
+
+html[data-platform="android"] .sale-flow .sale-totals .sale-total {
+  color: #fff;
+  background: var(--brand-dark);
+  padding: 12px;
+  border-radius: 12px;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-payment fieldset {
+  margin-top: 12px;
+}
+
+html[data-platform="android"] .mobile-sale-flow .sale-methods .sale-filter {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+html[data-platform="android"] .sale-paper .sale-invoice-customer {
+  background: var(--brand-soft);
+  padding: 12px;
+  border: 1px solid #dbc7eb;
+  border-radius: 12px;
+}
+
+html[data-platform="android"] .sale-paper .sale-fiscal-status {
+  background: #fff1dc;
+  color: #704219;
+}
+
+html[data-platform="android"] .sale-confirmed .sale-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-platform="android"] .sale-confirmed .sale-actions > a {
+  grid-column: 1 / -1;
+}
+
+html[data-platform="android"] .mobile-customers {
+  display: grid;
+  gap: 13px;
+}
+
+html[data-platform="android"] .mobile-customers .page-head {
+  margin: 0;
+}
+
+html[data-platform="android"] .mobile-customer-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 6px;
+}
+
+html[data-platform="android"] .mobile-customer-search .btn {
+  padding: 0;
+}
+
+html[data-platform="android"] .mobile-customer-results {
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+html[data-platform="android"] .mobile-customer-result {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: center;
+  padding: 12px;
+  border-color: #ceb7e1;
+}
+
+html[data-platform="android"] .mobile-customer-result.selected {
+  background: var(--brand-soft);
+}
+
+html[data-platform="android"] .mobile-customer-result h3,
+html[data-platform="android"] .mobile-customer-result p {
+  overflow-wrap: anywhere;
+}
+
+html[data-platform="android"] .mobile-customer-result p {
+  margin-block-start: 2px;
+  font-size: .79rem;
+  color: var(--muted);
+}
+
+html[data-platform="android"] .mobile-customer-result .btn {
+  grid-column: 1 / -1;
+}
+
+html[data-platform="android"] .mobile-customer-back {
+  justify-self: start;
+}
+
+html[data-platform="android"] .mobile-customer-new {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 15px calc(18px + var(--android-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--bg);
+}
+
+html[data-platform="android"] .mobile-customer-new-head,
+html[data-platform="android"] .mobile-customer-form {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+html[data-platform="android"] .mobile-customer-new-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 13px;
+}
+
+html[data-platform="android"] .mobile-customer-new-head h1 {
+  font-size: clamp(1.35rem, 6.3vw, 1.8rem);
+}
+
+html[data-platform="android"] .mobile-customer-form {
+  display: grid;
+  gap: 13px;
+}
+
+html[data-platform="android"] .mobile-customer-form fieldset {
+  --sale-border: #cdb9de;
+  display: grid;
+  gap: 13px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 13px;
+  border-color: #ceb7e1;
+}
+
+html[data-platform="android"] .mobile-customer-buttons,
+html[data-platform="android"] .mobile-customer-discard > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+html[data-platform="android"] .mobile-customer-discard {
+  padding: 12px;
+}
+
+html[data-platform="android"] .mobile-customer-discard p {
+  margin-bottom: 9px;
+}

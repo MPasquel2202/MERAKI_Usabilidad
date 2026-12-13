@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="meraki_icon_background">#6A3595</color>
+    <color name="meraki_launch_background">#5B2C83</color>
+    <color name="meraki_window_background">#F5F3F8</color>
+</resources>

@@ -1,0 +1,79 @@
+apply plugin: 'com.android.application'
+
+def offlineDemo = providers.gradleProperty('merakiOfflineDemo').orNull == 'true'
+
+android {
+    namespace "ec.edu.espe.meraki.comercial"
+    compileSdk rootProject.ext.compileSdkVersion
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId "ec.edu.espe.meraki.comercial"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        manifestPlaceholders = [merakiAppLabel: "MERAKI Comercial"]
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        debug {
+            if (offlineDemo) {
+                applicationIdSuffix '.demo'
+                manifestPlaceholders = [merakiAppLabel: "MERAKI Comercial Demo"]
+            }
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+// Validate the synchronized Capacitor configuration before packaging either variant.
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def variantName = variant.name
+    def prepareTask = "pre${variantName.capitalize()}Build"
+    tasks.matching { it.name == prepareTask }.configureEach {
+        doFirst {
+            def configFile = file('src/main/assets/capacitor.config.json')
+            def policyFile = file('src/debug/res/xml/meraki_network.xml')
+            if (!configFile.exists() || !file('src/main/assets/public/index.html').exists()) {
+                throw new GradleException('Sincroniza el cliente con npm run android:sync -- <origen API>.')
+            }
+            def transport = new groovy.json.JsonSlurper().parse(configFile).plugins?.MerakiNative
+            def localAssets = transport?.offlineDemo == true
+            if (localAssets != offlineDemo || (localAssets && variantName != 'debug')) {
+                throw new GradleException('Usa npm run android:demo para compilar la demo local.')
+            }
+            def origin = transport?.apiOrigin
+            if (!localAssets && (!origin || (variantName == 'release' && !origin.startsWith('https://')))) {
+                throw new GradleException('La versión conectada requiere sincronizar un origen de API. Release exige HTTPS.')
+            }
+            if (variantName == 'debug' && !policyFile.exists()) {
+                throw new GradleException('Falta la política de red. Usa npm run android:sync -- <origen API>.')
+            }
+        }
+    }
+}

@@ -71,6 +71,23 @@ export const maxUnitsPerLine = 10_000
 export const maxLines = 100
 export const maxReceivedCents = 2_000_000_000_000
 
+export function addCartProduct(lines: CartLine[], product: Product, quantity: number) {
+  const existing = lines.find(line => line.product.id === product.id)
+  if (!existing && lines.length >= maxLines) {
+    return {error: `Agrega hasta ${maxLines} productos distintos por venta.`} as const
+  }
+  const total = quantity + (existing?.quantity ?? 0)
+  if (!Number.isInteger(quantity) || quantity < 1 || total > Math.min(product.stock, maxUnitsPerLine)) {
+    return {error: 'Revisa las existencias disponibles para ese producto.'} as const
+  }
+  return {
+    quantity: total,
+    lines: existing
+      ? lines.map(line => line.product.id === product.id ? {product, quantity: total} : line)
+      : [...lines, {product, quantity}],
+  }
+}
+
 export function calculateTotals(lines: CartLine[]): Totals {
   const subtotalCents = lines.reduce((sum, line) => sum + line.product.priceCents * line.quantity, 0)
   const taxCents = Number((BigInt(subtotalCents) * BigInt(taxRateBps) + 5000n) / 10000n)

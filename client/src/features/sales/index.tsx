@@ -1,27 +1,30 @@
-import {useEffect, useRef, useState} from 'react'
-import {Navigate, useLocation, useNavigate} from 'react-router-dom'
+import { isOfflineDemo } from '../../lib/platform.js'
+import {useEffect, useEffectEvent, useRef, useState} from 'react'
+import {Link, Navigate, useLocation, useNavigate} from 'react-router-dom'
+import {UserRound} from 'lucide-react'
 import {ApiError, api, errorText, json} from '../../lib/api.js'
 import {newOperationKey} from '../../lib/operation-key.js'
 import {useResource} from '../../lib/useResource.js'
 import {CartPanel, CustomerPanel, CustomerSummary, DiscardDialog, SaleCatalog, SaleNotice, SaleSteps} from './components.js'
 import {InvoiceDocument, PaymentPanel} from './invoice.js'
+import {useMobileSaleDraft} from './mobile-cart.js'
 import {
-  calculateTotals, maxLines, maxUnitsPerLine, parseCash, readPendingPayload, readPendingSale, savePendingSale, taxRateBps,
+  addCartProduct, calculateTotals, customerName, maxUnitsPerLine, parseCash, readPendingPayload, readPendingSale, savePendingSale, taxRateBps,
   type CartLine, type Category, type Confirmation, type ConfirmationRequest, type Customer, type Method, type Product,
 } from './model.js'
 import './sales.css'
+import './mobile-sales.css'
 
 export {InvoiceView} from './invoice.js'
 
 const routes = ['/ventas/nueva', '/ventas/nueva/cliente', '/ventas/nueva/factura']
 const titles = ['Registrar nueva venta', 'Gestión de clientes', 'Generación de factura']
-const pageSize = 8
 
 export function clearPendingSale(userId: number) {
   savePendingSale(userId, null)
 }
 
-function useCatalog(enabled: boolean) {
+function useCatalog(enabled: boolean, pageSize: number) {
   const [products, setProducts] = useState<Product[]>([])
   const categories = useResource<{categories: Category[]}>(enabled ? '/categories' : null)
   const [search, setSearch] = useState('')
@@ -42,6 +45,7 @@ function useCatalog(enabled: boolean) {
       if (categoryId) query.set('categoryId', String(categoryId))
       void api<{products: Product[]; total: number}>(`/products?${query}`, {signal: controller.signal})
         .then(data => {
+          if (controller.signal.aborted) return
           const nextPages = Math.max(1, Math.ceil(data.total / pageSize))
           setProducts(data.products)
           setPages(nextPages)
@@ -58,7 +62,7 @@ function useCatalog(enabled: boolean) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [enabled, search, categoryId, page, revision])
+  }, [enabled, search, categoryId, page, pageSize, revision])
 
   useEffect(() => {
     if (!enabled) return
@@ -76,16 +80,23 @@ function useCatalog(enabled: boolean) {
   }
 }
 
-export function SaleFlow({userId}: {userId: number}) {
+export function SaleFlow({userId, mobile = false}: {userId: number; mobile?: boolean}) {
   const {pathname} = useLocation()
   const navigate = useNavigate()
   const step = Math.max(0, routes.indexOf(pathname.replace(/\/$/, '')))
-  const [lines, setLines] = useState<CartLine[]>([])
-  const [customer, setCustomer] = useState<Customer | null>(null)
+  const draft = useMobileSaleDraft()
+  const [localLines, setLocalLines] = useState<CartLine[]>([])
+  const [localCustomer, setLocalCustomer] = useState<Customer | null>(null)
+  const [localPending, setLocalPending] = useState(() => readPendingSale(userId))
+  const lines = draft ? draft.lines : localLines
+  const customer = draft ? draft.customer : localCustomer
+  const pending = draft ? draft.pending : localPending
+  const setLines = draft?.setLines ?? setLocalLines
+  const setCustomer = draft?.setCustomer ?? setLocalCustomer
+  const setPending = draft?.setPending ?? setLocalPending
   const [method, setMethod] = useState<Method>('cash')
   const [received, setReceived] = useState('')
   const [checked, setChecked] = useState(false)
-  const [pending, setPending] = useState(() => readPendingSale(userId))
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const mounted = useRef(false)
@@ -93,7 +104,7 @@ export function SaleFlow({userId}: {userId: number}) {
   const title = useRef<HTMLHeadingElement | null>(null)
   const [message, setMessage] = useState('')
   const [discard, setDiscard] = useState(false)
-  const catalog = useCatalog(step === 0 && pending === null)
+  const catalog = useCatalog((mobile || step === 0) && pending === null, mobile ? 2 : 8)
   const totals = calculateTotals(lines)
 
   useEffect(() => {
@@ -112,22 +123,21 @@ export function SaleFlow({userId}: {userId: number}) {
   }
 
   function add(product: Product, quantity: number) {
-    const existing = lines.find(line => line.product.id === product.id)
-    if (!existing && lines.length >= maxLines) {
-      setError(`Agrega hasta ${maxLines} productos distintos por venta.`)
+    if (draft) {
+      const problem = draft.add(product, quantity)
+      setError(problem ?? '')
+      if (!problem) {
+        setChecked(false)
+        setMessage(`${product.name}: ${(lines.find(line => line.product.id === product.id)?.quantity ?? 0) + quantity} en el carrito.`)
+      }
       return
     }
-    const totalQuantity = quantity + (existing?.quantity ?? 0)
-    if (totalQuantity > Math.min(product.stock, maxUnitsPerLine)) {
-      setError('Revisa las existencias disponibles para ese producto.')
-      return
-    }
-    setError('')
+    const result = addCartProduct(lines, product, quantity)
+    setError(result.error ?? '')
+    if (result.error) return
     setChecked(false)
-    setLines(previous => existing
-      ? previous.map(line => line.product.id === product.id ? {product, quantity: totalQuantity} : line)
-      : [...previous, {product, quantity}])
-    setMessage(`${product.name}: ${totalQuantity} en el carrito.`)
+    setLines(result.lines)
+    setMessage(`${product.name}: ${result.quantity} en el carrito.`)
   }
 
   function change(id: number, quantity: number) {
@@ -153,25 +163,59 @@ export function SaleFlow({userId}: {userId: number}) {
     if (!mounted.current) return
     clearPendingSale(userId)
     setPending(null)
+    if (mobile) {
+      setLines([])
+      setCustomer(null)
+      setChecked(false)
+      setReceived('')
+    }
     window.dispatchEvent(new Event('meraki:inventory-changed'))
     navigate(`/facturas/${confirmation.invoiceId}`, {replace: true})
   }
 
-  async function refreshCart() {
+  async function refreshCart(signal?: AbortSignal) {
+    if (!lines.length) return
     const refreshed = await Promise.all(lines.map(async line => {
       try {
-        const {product} = await api<{product: Product}>(`/products/${line.product.id}`)
-        return {...line, product}
+        const {product} = await api<{product: Product}>(`/products/${line.product.id}`, {signal})
+        return product
       } catch (failure) {
-        if (failure instanceof ApiError && failure.status === 404) return {...line, product: {...line.product, stock: 0}}
-        return line
+        if (failure instanceof ApiError && failure.status === 404) return {...line.product, stock: 0}
+        return undefined
       }
     }))
-    if (mounted.current) {
-      setLines(refreshed)
-      catalog.reload()
+    if (!mounted.current || signal?.aborted) return
+    const available = new Map(refreshed.filter(product => product !== undefined).map(product => [product.id, product]))
+    if (lines.some(({product}) => {
+      const latest = available.get(product.id)
+      return latest && (latest.stock !== product.stock || latest.priceCents !== product.priceCents)
+    })) {
+      setChecked(false)
+      setLines(previous => previous.map(line => {
+        const product = available.get(line.product.id)
+        return product ? {...line, product} : line
+      }))
     }
   }
+
+  const refreshVisibleCart = useEffectEvent((signal: AbortSignal) => {
+    if (!pending) void refreshCart(signal)
+  })
+  useEffect(() => {
+    if (!mobile) return
+    let controller: AbortController | undefined
+    function refresh() {
+      controller?.abort()
+      controller = new AbortController()
+      refreshVisibleCart(controller.signal)
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      controller?.abort()
+      window.removeEventListener('focus', refresh)
+    }
+  }, [mobile])
 
   async function attempt(payload: ConfirmationRequest) {
     try {
@@ -189,14 +233,21 @@ export function SaleFlow({userId}: {userId: number}) {
       setChecked(false)
       if (['PRICE_CHANGED', 'TAX_CHANGED', 'INSUFFICIENT_STOCK'].includes(failure.code)) {
         await refreshCart()
-        if (mounted.current) navigate(routes[0], {replace: true})
+        if (mounted.current) {
+          catalog.reload()
+          navigate(routes[0], {replace: true})
+        }
       }
       setError(failure.message)
     }
   }
 
   async function submit() {
-    if (busyRef.current || pending || !customer || !checked || !lines.length) return
+    if (busyRef.current || pending || !customer || !checked || !lines.length || lines.some(line => line.quantity > line.product.stock)) return
+    if (mobile && !isOfflineDemo && !navigator.onLine) {
+      setError('Sin conexión. Vuelve a conectarte al servidor para confirmar la venta.')
+      return
+    }
     const receivedCents = method === 'cash' ? parseCash(received) : null
     if (method === 'cash' && (receivedCents === null || receivedCents < totals.totalCents)) return
     const payload: ConfirmationRequest = {
@@ -246,14 +297,30 @@ export function SaleFlow({userId}: {userId: number}) {
     }
   }
 
+  if (mobile && step === 1 && !pending) return <Navigate to="/clientes?nuevaVenta=1" replace />
+  if (mobile && step !== 0 && !pending) return <Navigate to={routes[0]} replace />
   if (!pending && step === 2 && !lines.length) return <Navigate to={routes[0]} replace />
   if (!pending && step === 2 && !customer) return <Navigate to={routes[1]} replace />
 
   const locked = Boolean(pending) || busy
-  const reviewingPayment = step === 2 && customer !== null
-  return <div className="sale-flow">
-    <div className="page-head"><h1 ref={title} tabIndex={-1} className="page-title">{titles[step]}</h1></div>
-    <SaleSteps current={step} go={go} locked={locked} />
+  const reviewingPayment = !mobile && step === 2 && customer !== null
+  const paymentProps = {
+    totals, method, received, checked, setMethod, setReceived, setChecked,
+    submit: () => void submit(), back: () => go(1), locked, busy,
+  }
+  const catalogProps = {...catalog, lines, add, jumpToCart: () => {
+    const cartTitle = document.getElementById('sale-cart-title')
+    cartTitle?.focus({preventScroll: true})
+    cartTitle?.scrollIntoView({block: 'start'})
+  }}
+  const cartProps = {lines, totals, change, remove: (id: number) => {
+    setLines(previous => previous.filter(line => line.product.id !== id))
+    setChecked(false)
+  }, cancel: () => lines.length || (mobile && customer) ? setDiscard(true) : cancel(), next: () => go(1)}
+
+  return <div className={mobile ? 'sale-flow mobile-sale-flow' : 'sale-flow'}>
+    <div className="page-head"><h1 ref={title} tabIndex={-1} className="page-title">{mobile ? 'Registro de ventas' : titles[step]}</h1></div>
+    {!mobile && <SaleSteps current={step} go={go} locked={locked} />}
     {error && <SaleNotice error>{error}</SaleNotice>}
     {message && !locked && <div className="sale-feedback" role="status">{message}</div>}
     {pending && !busy && <div className="sale-recovery">
@@ -262,18 +329,27 @@ export function SaleFlow({userId}: {userId: number}) {
       <button className="btn primary" type="button" onClick={() => void recover()}>Comprobar confirmación</button>
     </div>}
     {pending && busy && !reviewingPayment && <SaleNotice>Comprobando confirmación…</SaleNotice>}
-    {step === 0 && !pending && <div className="sale-grid sale-products-grid">
-      <SaleCatalog {...catalog} lines={lines} add={add} jumpToCart={() => {
-        const title = document.getElementById('sale-cart-title')
-        title?.focus({preventScroll: true})
-        title?.scrollIntoView({block: 'start'})
+    {mobile && !pending && <>
+      <SaleCatalog {...catalogProps} />
+      <section className="card mobile-sale-customer" aria-label="Cliente de la venta">
+        <span className="mobile-sale-customer-icon"><UserRound size={20} aria-hidden="true" /></span>
+        <div><span>{customer ? 'Cliente seleccionado' : 'Cliente'}</span>
+          <strong>{customer ? customerName(customer) : 'Selecciona un cliente'}</strong>
+          {customer && <small>Cédula {customer.identification}</small>}
+        </div>
+        <Link className="btn secondary" to="/clientes?nuevaVenta=1">{customer ? 'Cambiar' : 'Elegir cliente'}</Link>
+      </section>
+      <CartPanel {...cartProps} mobile />
+      <PaymentPanel {...paymentProps} mobile={{
+        units: lines.reduce((sum, line) => sum + line.quantity, 0),
+        enabled: Boolean(customer && lines.length && lines.every(line => line.quantity <= line.product.stock)),
       }} />
-      <CartPanel lines={lines} totals={totals} change={change} remove={id => {
-        setLines(previous => previous.filter(line => line.product.id !== id))
-        setChecked(false)
-      }} cancel={() => lines.length ? setDiscard(true) : cancel()} next={() => go(1)} />
+    </>}
+    {!mobile && step === 0 && !pending && <div className="sale-grid sale-products-grid">
+      <SaleCatalog {...catalogProps} />
+      <CartPanel {...cartProps} />
     </div>}
-    {step === 1 && !pending && <div className="sale-grid sale-detail-grid">
+    {!mobile && step === 1 && !pending && <div className="sale-grid sale-detail-grid">
       <CustomerPanel selected={customer} choose={value => {setCustomer(value); setChecked(false)}} />
       <CustomerSummary lines={lines} totals={totals} customer={customer} back={() => go(0)} next={() => go(lines.length ? 2 : 0)} />
     </div>}
@@ -282,8 +358,7 @@ export function SaleFlow({userId}: {userId: number}) {
         code: product.code, name: product.name, quantity, unitPriceCents: product.priceCents,
         lineSubtotalCents: product.priceCents * quantity,
       }))} totals={totals} />
-      <PaymentPanel totals={totals} method={method} received={received} checked={checked}
-        setMethod={setMethod} setReceived={setReceived} setChecked={setChecked} submit={() => void submit()} back={() => go(1)} locked={locked} busy={busy} />
+      <PaymentPanel {...paymentProps} />
     </div>}
     <DiscardDialog open={discard} discard={cancel} close={() => setDiscard(false)} />
   </div>
